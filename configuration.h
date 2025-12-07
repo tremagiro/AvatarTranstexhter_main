@@ -1,22 +1,4 @@
-// Tremagiro's actuators
-const String actuators[] = {
-  "right-shoulder-roll",
-  "right-sholder-pitch",
-  "right-elbow-pitch",
-  "body-lift",
-  "right-foot-yaw",
-  "right-foot-roll",
-  "body-pitch",
-  "left-foot-roll",
-  "left-foot-yaw",
-  "backpack-pitch",
-  "left-elbow-pitch",
-  "left-sholder-pitch",
-  "left-sholder-roll"
-};
+#include "tremagiro_avatar.h"
 
-// Stores Tremagiro's actuator values
-struct actuatorsStruct{
-  String actuator;
-  int value;
-};
+// シリアルコンソール検出タイムアウト時間[ms]
+#define SERIAL_TIMEOUT 5000

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ロボット操作パネル</title>
+    <link rel="stylesheet" href="setting_style.css"> 
+</head>
+<body>
+    <div class="container">
+        <div class="unit" data-id="right-shoulder-roll">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">右肩ロール軸</div>
+            </div>
+        </div>
+    
+        <div class="unit" data-id="right-sholder-pitch">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">右肩ピッチ軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="right-elbow-pitch">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">右肘ピッチ軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="body-lift">
+            <div class="controls">
+                <input type="number" value="0">
+                <div class="slider-group">
+                    <input type="range" min="0" max="4000" value="0">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">本体上昇</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="right-foot-yaw">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">右足ヨー軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="right-foot-roll">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">右足ロール軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="body-pitch">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">本体ピッチ軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="left-foot-yaw">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">左足ヨー軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="left-foot-roll">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">左足ロール軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="backpack-pitch">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">バックアップピッチ軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="left-sholder-roll">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">左肩ロール軸</div>
+            </div>
+        </div>
+    
+        <div class="unit" data-id="left-sholder-pitch">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">左肩ピッチ軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="left-elbow-pitch">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">左肘ピッチ軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="right-eye-roll">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">右目ロール軸</div>
+            </div>
+        </div>
+
+        <div class="unit" data-id="left-eye-roll">
+            <div class="controls">
+                <input type="number" value="90">
+                <div class="slider-group">
+                    <input type="range" min="0" max="180" value="90">
+                </div>
+            </div>
+            <div class="label-group">
+                <label class="checkbox-label">
+                    <input type="checkbox"> 値を反映させない
+                </label>
+                <div class="label">左目ロール軸</div>
+            </div>
+        </div>
+
+        <button id="save-button">現在の値を保存</button>
+        <button id="downlodad-button">設定値をダウンロード</button> 
+        <button id="read-button">JSONファイルを読み込む</button> 
+        <!-- <button id="save-ssid-button">SSIDを保存</button>  -->
+
+        <div class="unit" data-id="motion-select">
+            <div class="controls">
+                <select id="motion-select">
+                </select>
+            </div>
+            <div class="label">選択中のモーション</div>
+        </div>
+
+        <div class="unit" data-id="battery_label">
+            <div class="label">🔋</div>
+            <div class="label">---[V]</div>
+        </div>
+        
+        <!-- <div class="unit" data-id="ssid">
+            <div class="controls">
+                <input type="text" value="">
+            </div>
+            <div class="label">SSID</div>
+        </div>
+
+        <div class="unit" data-id="ssid-pass">
+            <div class="controls">
+                <input type="text" value="">
+            </div>
+            <div class="label">password</div>
+        </div> -->
+
+        <!-- <div class="unit" data-id="mode-radio">
+            <div class="controls">
+                <label><input type="checkbox" name="Enable_WiFi" value="mode1"> 外部WiFiに接続する</label>
+            </div>
+        </div> -->
+
+        <div class="page" data-id="motion-page">
+            <div class="page-controls">
+                <button id="down-button">◀️</button>
+                <input type="number" min="0" max="0" value="0">
+                <button id="down-button">▶️</button>
+            </div>
+        </div>
+
+        <div class="unit" data-id="move-enable">
+            <label class="checkbox-label">
+                <input type="checkbox" value=false> 動力の有効化
+            </label>
+        </div>
+
+    </div>    
+    <script src="setting_script.js"></script> 
+</body>
+</html>
+
