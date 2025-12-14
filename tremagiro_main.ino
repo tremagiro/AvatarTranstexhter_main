@@ -22,11 +22,12 @@ void setup(){
   // // 初期化
   avatar.init();
   //アバタートランステクター情報読み込み
-  // avatar.readInfo();
+  avatar.readInfo();
   //アクセスポイントの準備
 
 }
 
 void loop(){
   avatar.avatarLoop();
+  avatar.switchWebsocketInfoSetting();
 }

@@ -17,7 +17,52 @@ struct avatarInfoStruct{
   bool enable;
 };
 
-// 
+// Webアプリから受信時のJSONコマンド
+struct webAppJsonStruct{
+  String id;
+  int value;
+  bool enable;
+  bool isUpdate;
+};
+
+// 動作モード
+enum useMode{SETTING_MODE, BUTTON_CONTROL_MODE};
+
+// 何も情報が保存されていない時に使用する初期値
+static const avatarInfoStruct initJointValues[JOINT_TOTAL] {
+  {"right-shoulder-roll", 90, true},
+  {"right-shoulder-pitch", 90, true},
+  {"right-elbow-pitch", 90, true},
+  {"body-lift", 4000, true},
+  {"right-foot-yaw", 90, true},
+  {"right-foot-roll", 90, true},
+  {"body-pitch", 90, true},
+  {"left-foot-roll", 90, true},
+  {"left-foot-yaw", 90, true},
+  {"backpack-pitch", 90, true},
+  {"left-elbow-pitch", 90, true},
+  {"left-shoulder-pitch", 90, true},
+  {"left-shoulder-roll", 90, true},
+  {"right-motor-speed", 90, true},
+  {"left-motor-speed", 90, true}
+};
+
+const int INIT_right_shoulder_roll = 90;
+const int INIT_right_shoulder_pitch = 90;
+const int INTI_right_elbow_pitch = 90;
+const int INIT_body_lift = 1000;
+const int INTI_right_foot_yaw = 90;
+const int INIT_right_foot_roll = 90;
+const int INIT_body_pitch = 90;
+const int INIT_left_foot_roll = 90;
+const int INIT_left_foot_yaw = 90;
+const int INIT_backpack_pitch = 90;
+const int INIT_left_elbow_pitch = 90;
+const int INIT_left_shoulder_pitch = 90;
+const int INIT_left_shoulder_roll = 90;
+const int INTI_right_motor_speed = 90;
+const int INIT_left_motor_speed = 90;
+
 class avatarObjectTremagiro{
   private:
     //サーバーのインスタンス
@@ -49,6 +94,10 @@ class avatarObjectTremagiro{
     std::vector<avatarInfoStruct> rootAvatarJointVal;
     // 稼働中のポーズ名
     String tmpPoseName;
+    // 動作モード
+    useMode tmpUseMode = SETTING_MODE;
+    // Webブラウザから受信したJSONコマンド
+    static webAppJsonStruct tmpWebAppJson;
     // JSON操作インスタンス
     avatarTranstexhterJsonCore jsonInfo = avatarTranstexhterJsonCore();
     //サーボモーター駆動のためのインスタンス
@@ -64,7 +113,7 @@ class avatarObjectTremagiro{
     void setSettingBrowser(const char *setHtmlName, const char *setCssName, const char *setImgName, const char *setScriptName);
     void setBrowser();
     static void settingWebsocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length);
-    void switchWebsocketInfoSetting(String id, long value, bool enable);
+    void switchWebsocketInfoSetting();
     void sendJson(String id, long value, bool enable);
     void sendJson(String id, String value);
     void updateFlagInit(JsonDocument* initJson);
