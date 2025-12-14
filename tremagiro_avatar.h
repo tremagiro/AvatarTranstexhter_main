@@ -47,22 +47,6 @@ static const avatarInfoStruct initJointValues[JOINT_TOTAL] {
   {"left-motor-speed", 90, true}
 };
 
-const int INIT_right_shoulder_roll = 90;
-const int INIT_right_shoulder_pitch = 90;
-const int INTI_right_elbow_pitch = 90;
-const int INIT_body_lift = 1000;
-const int INTI_right_foot_yaw = 90;
-const int INIT_right_foot_roll = 90;
-const int INIT_body_pitch = 90;
-const int INIT_left_foot_roll = 90;
-const int INIT_left_foot_yaw = 90;
-const int INIT_backpack_pitch = 90;
-const int INIT_left_elbow_pitch = 90;
-const int INIT_left_shoulder_pitch = 90;
-const int INIT_left_shoulder_roll = 90;
-const int INTI_right_motor_speed = 90;
-const int INIT_left_motor_speed = 90;
-
 class avatarObjectTremagiro{
   private:
     //サーバーのインスタンス
@@ -122,5 +106,8 @@ class avatarObjectTremagiro{
     int selectMotionNum(String id);
     void batteryMonitor(void *param);
     void moving();
-
+    bool saveRootPoseEEPROM(String poseKey);
+    bool readRootPoseEEPROM(String rootPoseKey);
+    void intWriteEEPROM(int startAddress, int value);
+    int intReadEEPROM(int startAddress);
 };

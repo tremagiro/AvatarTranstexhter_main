@@ -22,6 +22,12 @@ void setup(){
   // // 初期化
   avatar.init();
   //アバタートランステクター情報読み込み
+  // // EEPROMの内容を矯正初期化
+  // EEPROM.begin(4096);
+  // EEPROM.write(0, 0);
+  // EEPROM.commit();
+  // EEPROM.end();
+  // Serial.println("Force init EEPROM");
   avatar.readInfo();
   //アクセスポイントの準備
 

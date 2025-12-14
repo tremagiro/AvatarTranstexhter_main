@@ -1,3 +1,4 @@
+#include "EEPROM.h"
 #include "tremagiro_avatar.h"
 
 webAppJsonStruct avatarObjectTremagiro::tmpWebAppJson = {};
@@ -14,7 +15,15 @@ avatarObjectTremagiro::avatarObjectTremagiro():
   imgServer(&server, String(WEB_APPLICATION_FOLDER) + String(SETTING_IMG_NAME), jpgType)
 {
   // シリアルなど使用するのでsetup関数、もしくはloop関数内で初期化処理をする
-  // tmpWebAppJson = {"none", 0, false, false};
+  // ロボットの現状ポジション値にジョイントキーを設定する
+  for(String joint : jointKeys){
+    // ロボットの現状ポジション値
+    tmpAvatarJointVal.push_back({joint, 0, true});
+    // ロボットの更新ポジション値
+    goalAvatarJointVal.push_back({joint, 0, true});
+    // ROOTポジション値
+    rootAvatarJointVal.push_back({joint, 0, true});
+  }
 }
 
 //初期化
@@ -39,9 +48,7 @@ void avatarObjectTremagiro::init(){
 
 // モーション情報の習得
 void avatarObjectTremagiro::readInfo(){
-  // フラッシュメモリから読み込む
-  // EEPROMから読み込む
-  // 変数の内容で初期化する
+  EEPROM.begin(4096);
   // 初期化時のポーズを特定
   std::vector<String> initPoseKeys;
   jsonInfo.wholePose(initPoseKeys);
@@ -52,14 +59,29 @@ void avatarObjectTremagiro::readInfo(){
       break;
     }
   }
-  // もしROOTポーズがない場合
-  if(tmpPoseName == NULL){
-    tmpPoseName = "init";
-    jsonInfo.addPose(tmpPoseName, ROOT);
+  // フラッシュメモリから読み込む
+  
+  // EEPROMから読み込む
+  if(readRootPoseEEPROM(tmpPoseName) == true){
+    Serial.printf("No such a motions file.\n");
+  }else{
+    // 変数の内容で初期化する
+    Serial.printf("No such a save data in EEPROM.\n");
+    rootAvatarJointVal.clear();
+    // もしROOTポーズがない場合
+    if(tmpPoseName == NULL){
+      tmpPoseName = "init";
+      jsonInfo.addPose(tmpPoseName, ROOT);
+    }
+    for(avatarInfoStruct initJointVal : initJointValues){
+      jsonInfo.setPose(tmpPoseName, initJointVal.jointKey, initJointVal.value);
+      // ROOT保持変数にも反映
+      rootAvatarJointVal.push_back({initJointVal.jointKey, initJointVal.value, true});
+    }
+    // EEPROMにも保存する
+    saveRootPoseEEPROM(tmpPoseName);
   }
-  for(avatarInfoStruct initJointVal : initJointValues){
-    jsonInfo.setPose(tmpPoseName, initJointVal.jointKey, initJointVal.value);
-  }
+  EEPROM.end();
   // 今の保存情報を表示する
   serializeJsonPretty(jsonInfo.getJsonDocument(), Serial);
   Serial.println();
@@ -154,4 +176,51 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
     }
     tmpWebAppJson.isUpdate = false;
   }
+}
+
+// EEPROMにROOTポーズを書き込む
+bool avatarObjectTremagiro::saveRootPoseEEPROM(String poseKey){
+  for(int i = 0;i < JOINT_TOTAL;i++){
+    int val = jsonInfo.getPose(poseKey, jointKeys[i]);
+    intWriteEEPROM((sizeof(int) * i) + 1, val);
+  }
+  // EEPROMに指定のポーズを書き込んだ旨を保存する
+  EEPROM.write(0, 1);
+  EEPROM.commit();
+  return true;
+}
+
+// EEPROMからROOTポーズを読み込む
+bool avatarObjectTremagiro::readRootPoseEEPROM(String rootPoseKey){
+  // EEPROMからROOTポーズを読み込む
+  if(EEPROM.read(0) != 0){
+    rootAvatarJointVal.clear();
+    for(int i = 0;i < JOINT_TOTAL;i++){
+      rootAvatarJointVal.push_back({jointKeys[i], intReadEEPROM((sizeof(int) * i) + 1), true});
+      jsonInfo.setPose(rootPoseKey, jointKeys[i], intReadEEPROM((sizeof(int) * i) + 1));
+      // Serial.printf("jointKeys = %s, value = %d\n", jointKeys[i].c_str(), intReadEEPROM((sizeof(int) * i) + 1));
+    }
+    return true;
+  }
+  return false;
+}
+
+// intをEEPROMに保存する
+void avatarObjectTremagiro::intWriteEEPROM(int startAddress, int value){
+  byte writeValues[sizeof(int)];
+  memcpy(writeValues, &value, sizeof(int));
+  for(int i =0;i<sizeof(int);i++){
+    EEPROM.write(startAddress + i, writeValues[i]);
+  }
+}
+
+// EEPROMから読み込んだ値をintに整える
+int avatarObjectTremagiro::intReadEEPROM(int startAddress){
+  int value;
+  byte originalValue[sizeof(int)];
+  for(int i =0;i<sizeof(int);i++){
+    originalValue[i] = EEPROM.read(startAddress + i);
+  }
+  memcpy(&value, originalValue, sizeof(int));
+  return value;
 }
