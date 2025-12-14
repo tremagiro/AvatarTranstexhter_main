@@ -60,6 +60,9 @@ class avatarObjectTremagiro{
     //設定用UIのグローバル変数など
     //フォルダ名
     const char *WEB_APPLICATION_FOLDER = "/web_application";
+    const char *SAVE_FOLDER = "/json";
+    //使用するファイル名(モーション)
+    const char *MOTION_FILE = "/motion.json";
     //使用するファイル名(編集画面)
     const char *SETTING_HTML_NAME = "/setting.html";
     const char *SETTING_SCRIPT_NAME = "/setting_script.js";

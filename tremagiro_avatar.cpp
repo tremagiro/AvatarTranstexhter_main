@@ -48,6 +48,7 @@ void avatarObjectTremagiro::init(){
 
 // モーション情報の習得
 void avatarObjectTremagiro::readInfo(){
+  LittleFS.begin();
   EEPROM.begin(4096);
   // 初期化時のポーズを特定
   std::vector<String> initPoseKeys;
@@ -59,11 +60,19 @@ void avatarObjectTremagiro::readInfo(){
       break;
     }
   }
-  // フラッシュメモリから読み込む
-  
-  // EEPROMから読み込む
-  if(readRootPoseEEPROM(tmpPoseName) == true){
-    Serial.printf("No such a motions file.\n");
+  // モーションファイルの保存アドレス
+  String motionFileAdd = String(SAVE_FOLDER) + String(MOTION_FILE);
+  if(LittleFS.exists(motionFileAdd.c_str()) == true){
+    // フラッシュメモリから読み込む
+    Serial.printf("Read by %s.\n", motionFileAdd.c_str());
+    JsonDocument initJsonDoc;
+    File motionFile = LittleFS.open(motionFileAdd.c_str(), "r");
+    deserializeJson(initJsonDoc, motionFile);
+    motionFile.close();
+    jsonInfo.setJsonDocument(initJsonDoc);
+  }else if(readRootPoseEEPROM(tmpPoseName) == true){
+    // EEPROMから読み込む
+    Serial.printf("No such a motion file.(motion file = %s)\n", motionFileAdd.c_str());
   }else{
     // 変数の内容で初期化する
     Serial.printf("No such a save data in EEPROM.\n");
@@ -81,6 +90,7 @@ void avatarObjectTremagiro::readInfo(){
     // EEPROMにも保存する
     saveRootPoseEEPROM(tmpPoseName);
   }
+  LittleFS.end();
   EEPROM.end();
   // 今の保存情報を表示する
   serializeJsonPretty(jsonInfo.getJsonDocument(), Serial);
