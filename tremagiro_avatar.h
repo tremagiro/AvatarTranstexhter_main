@@ -63,6 +63,7 @@ class avatarObjectTremagiro{
     const char *SAVE_FOLDER = "/json";
     //使用するファイル名(モーション)
     const char *MOTION_FILE = "/motion.json";
+    String MOTION_FILE_ADD = String(SAVE_FOLDER) + String(MOTION_FILE);
     //使用するファイル名(編集画面)
     const char *SETTING_HTML_NAME = "/setting.html";
     const char *SETTING_SCRIPT_NAME = "/setting_script.js";
@@ -113,4 +114,5 @@ class avatarObjectTremagiro{
     bool readRootPoseEEPROM(String rootPoseKey);
     void intWriteEEPROM(int startAddress, int value);
     int intReadEEPROM(int startAddress);
+    String getRootPoseKey();
 };

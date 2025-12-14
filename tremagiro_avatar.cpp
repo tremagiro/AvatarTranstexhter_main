@@ -1,4 +1,4 @@
-#include "EEPROM.h"
+// #include "EEPROM.h"
 #include "tremagiro_avatar.h"
 
 webAppJsonStruct avatarObjectTremagiro::tmpWebAppJson = {};
@@ -51,28 +51,19 @@ void avatarObjectTremagiro::readInfo(){
   LittleFS.begin();
   EEPROM.begin(4096);
   // 初期化時のポーズを特定
-  std::vector<String> initPoseKeys;
-  jsonInfo.wholePose(initPoseKeys);
-  // ROOTに指定されているポーズキーを特定
-  for(String key : initPoseKeys){
-    if(jsonInfo.getPoseType(key) == ROOT){
-      tmpPoseName = key;
-      break;
-    }
-  }
+  tmpPoseName = getRootPoseKey();
   // モーションファイルの保存アドレス
-  String motionFileAdd = String(SAVE_FOLDER) + String(MOTION_FILE);
-  if(LittleFS.exists(motionFileAdd.c_str()) == true){
+  if(LittleFS.exists(MOTION_FILE_ADD.c_str()) == true){
     // フラッシュメモリから読み込む
-    Serial.printf("Read by %s.\n", motionFileAdd.c_str());
+    Serial.printf("Read by %s.\n", MOTION_FILE_ADD.c_str());
     JsonDocument initJsonDoc;
-    File motionFile = LittleFS.open(motionFileAdd.c_str(), "r");
+    File motionFile = LittleFS.open(MOTION_FILE_ADD.c_str(), "r");
     deserializeJson(initJsonDoc, motionFile);
     motionFile.close();
     jsonInfo.setJsonDocument(initJsonDoc);
   }else if(readRootPoseEEPROM(tmpPoseName) == true){
     // EEPROMから読み込む
-    Serial.printf("No such a motion file.(motion file = %s)\n", motionFileAdd.c_str());
+    Serial.printf("No such a motion file.(motion file = %s)\n", MOTION_FILE_ADD.c_str());
   }else{
     // 変数の内容で初期化する
     Serial.printf("No such a save data in EEPROM.\n");
@@ -101,7 +92,6 @@ void avatarObjectTremagiro::readInfo(){
 // 起動するWebアプリを選択する
 void avatarObjectTremagiro::setSettingBrowser(const char *setHtmlName, const char *setCssName, const char *setImgName, const char *setScriptName){
   // モーションエディタ
-  Serial.println(setHtmlName);
   htmlServer = sendServerFile(&server, String(WEB_APPLICATION_FOLDER) + String(setHtmlName), htmlType);
   cssServer = sendServerFile(&server, String(WEB_APPLICATION_FOLDER) + String(setCssName), cssType);
   scriptServer = sendServerFile(&server, String(WEB_APPLICATION_FOLDER) + String(setScriptName), scriptType);
@@ -156,7 +146,17 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
   if(tmpWebAppJson.isUpdate == true){
     if(tmpWebAppJson.id.equals("save")){ //現在保持している値を本体に保存する
       Serial.println("Do save info");
-      // setAvatarInfoLittleFS(myAvatarInfoJson);
+      // JSONデータをファイルに保存
+      LittleFS.begin();
+      File motionFile = LittleFS.open(MOTION_FILE_ADD.c_str(), "w");
+      String stringJson;
+      serializeJson(jsonInfo.getJsonDocument(), stringJson);
+      Serial.println(stringJson);
+      motionFile.write(stringJson.c_str());
+      motionFile.close();
+      LittleFS.end();
+      // ROOTの値をEEPROMに保存
+      saveRootPoseEEPROM(getRootPoseKey());
     }
     // else if(id.equals("read")){ //設定ファイルが送信される準備を実施する
     //   myAvatarInfoJson.clear();
@@ -233,4 +233,19 @@ int avatarObjectTremagiro::intReadEEPROM(int startAddress){
   }
   memcpy(&value, originalValue, sizeof(int));
   return value;
+}
+
+// ROOTのポーズキーを特定する
+String avatarObjectTremagiro::getRootPoseKey(){
+  String result;
+  std::vector<String> initPoseKeys;
+  jsonInfo.wholePose(initPoseKeys);
+  // ROOTに指定されているポーズキーを特定
+  for(String key : initPoseKeys){
+    if(jsonInfo.getPoseType(key) == ROOT){
+      result = key;
+      break;
+    }
+  }
+  return result; 
 }
