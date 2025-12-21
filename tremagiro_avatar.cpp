@@ -50,6 +50,7 @@ void avatarObjectTremagiro::init(){
 void avatarObjectTremagiro::readInfo(){
   LittleFS.begin();
   EEPROM.begin(4096);
+  rootAvatarJointVal.clear();
   // 初期化時のポーズを特定
   tmpPoseName = getRootPoseKey();
   // モーションファイルの保存アドレス
@@ -61,19 +62,25 @@ void avatarObjectTremagiro::readInfo(){
     deserializeJson(initJsonDoc, motionFile);
     motionFile.close();
     jsonInfo.setJsonDocument(initJsonDoc);
+    // ROOTポーズキーを特定する
+    tmpPoseName = getRootPoseKey();
+    // ROOT状態をセットする
+    for(int i = 0;i < JOINT_TOTAL;i++){
+      rootAvatarJointVal.push_back({jointKeys[i], jsonInfo.getPose(getRootPoseKey(), jointKeys[i]), true});
+      // Serial.printf("%s:%d\n", jointKeys[i].c_str(), jsonInfo.getPose(getRootPoseKey(), jointKeys[i]));
+    }
   }else if(readRootPoseEEPROM(tmpPoseName) == true){
     // EEPROMから読み込む
     Serial.printf("No such a motion file.(motion file = %s)\n", MOTION_FILE_ADD.c_str());
   }else{
     // 変数の内容で初期化する
     Serial.printf("No such a save data in EEPROM.\n");
-    rootAvatarJointVal.clear();
     // もしROOTポーズがない場合
     if(tmpPoseName == NULL){
       tmpPoseName = "init";
       jsonInfo.addPose(tmpPoseName, ROOT);
     }
-    for(avatarInfoStruct initJointVal : initJointValues){
+    for(avatarInfoStruct initJointVal: initJointValues){
       jsonInfo.setPose(tmpPoseName, initJointVal.jointKey, initJointVal.value);
       // ROOT保持変数にも反映
       rootAvatarJointVal.push_back({initJointVal.jointKey, initJointVal.value, true});
@@ -158,33 +165,49 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       // ROOTの値をEEPROMに保存
       saveRootPoseEEPROM(getRootPoseKey());
     }
-    // else if(id.equals("read")){ //設定ファイルが送信される準備を実施する
-    //   myAvatarInfoJson.clear();
-    //   jsonFlag = true;
-    // }
     else if(tmpWebAppJson.id.equals("download")){ //現在保持している値をブラウザへ送信する
       String stringJson;
       //モーションデータ数
       serializeJson(jsonInfo.getJsonDocument(), stringJson);
+      // 送信するデータを表示
       serializeJsonPretty(jsonInfo.getJsonDocument(), Serial);
       Serial.println();
-
-      // webSocket.broadcastTXT(stringJson);
+      // Webへ送信
+      webSocket.broadcastTXT(stringJson);
     }
-    // else if(id.equals("ssid-info")){
-    //   ssid_process = 1;
-    // }
     else if(tmpWebAppJson.id.equals("move-enable")){
       // moveEnabel = value;
     }else{ //idと一致する要素の値を更新する
-      // bool update = setAvatarInfo(&myAvatarInfoJson, nowMoveNum, id, value, enable);
-      // if(update == true){
-      //   // updateDriveUnits[id] = true;
-
-      // }
-      // jsonInfo.setPose(jsonInfo);
+      // JSONデータに反映
+      jsonInfo.setPose(tmpPoseName,tmpWebAppJson.id, tmpWebAppJson.value, tmpWebAppJson.enable);
+      if(jsonInfo.getPoseType(tmpPoseName) != ROOT){
+        // ROOTの以外
+        int val = tmpWebAppJson.value - getAvatarInfoValue(rootAvatarJointVal, tmpWebAppJson.id);
+        setAvatarInfoStruct(goalAvatarJointVal, tmpWebAppJson.id, val, tmpWebAppJson.enable);
+      }else{
+        // ROOTの場合
+        setAvatarInfoStruct(rootAvatarJointVal, tmpWebAppJson.id, tmpWebAppJson.value, tmpWebAppJson.enable);
+      }
+      // アクチュエーター動作
+      if(tmpWebAppJson.enable == true){
+        moveBody(tmpWebAppJson.id);
+      }
     }
     tmpWebAppJson.isUpdate = false;
+  }
+}
+
+//アクチュエーターを動作させる
+void avatarObjectTremagiro::moveBody(String jointKey){
+  // アクチュエータータイプを特定
+  actuatorType actuator = getActuatorType(jointKey);
+  switch(actuator){
+    case SERVO:
+      // サーボモーター
+      break;
+    case STEPPER:
+      // ステッピングモーター
+      break;
   }
 }
 
@@ -248,4 +271,51 @@ String avatarObjectTremagiro::getRootPoseKey(){
     }
   }
   return result; 
+}
+
+// 指定したjointKeyに値を代入する
+bool avatarObjectTremagiro::setAvatarInfoStruct(std::vector<avatarInfoStruct> &infoStruct, String jointKey, int value, bool enable){
+  for(avatarInfoStruct &info : infoStruct){
+    if(info.jointKey == jointKey){
+      info.value = value;
+      info.enable = enable;
+      return true;
+    }
+  }
+  return false;
+}
+
+// 指定したjointKeyのvalueを取得する
+int avatarObjectTremagiro::getAvatarInfoValue(std::vector<avatarInfoStruct> &infoStruct, String jointKey){
+  for(avatarInfoStruct &info : infoStruct){
+    if(info.jointKey == jointKey){
+      return info.value;
+    }
+  }
+  return 0;
+}
+
+// 指定したjointKeyのenableを取得する
+bool avatarObjectTremagiro::getAvatarInfoEnable(std::vector<avatarInfoStruct> &infoStruct, String jointKey){
+  for(avatarInfoStruct &info : infoStruct){
+    if(info.jointKey == jointKey){
+      return info.enable;
+    }
+  }
+  return false;
+}
+
+// 指定したjointKeyのアクチュエータータイプを返す
+actuatorType avatarObjectTremagiro::getActuatorType(String jointKey){
+  for(String id : servoId){
+    if(id == jointKey){
+      return SERVO;
+    }
+  }
+  for(String id : stepperId){
+    if(id == jointKey){
+      return STEPPER;
+    }
+  }
+  return ERROR;
 }

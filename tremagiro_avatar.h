@@ -47,6 +47,32 @@ static const avatarInfoStruct initJointValues[JOINT_TOTAL] {
   {"left-motor-speed", 90, true}
 };
 
+// サーボモーターで駆動する関節ID
+const String servoId[14]{
+  "right-shoulder-roll",
+  "right-shoulder-pitch",
+  "right-elbow-pitch",
+  "right-foot-yaw",
+  "right-foot-roll",
+  "body-pitch",
+  "left-foot-roll",
+  "left-foot-yaw",
+  "backpack-pitch",
+  "left-elbow-pitch",
+  "left-shoulder-pitch",
+  "left-shoulder-roll",
+  "right-motor-speed",
+  "left-motor-speed"
+};
+
+// ステッピングモーターで駆動する関節ID
+const String stepperId[1] = {
+  "body-lift"
+};
+
+// アクチュエーターの分類
+enum actuatorType{SERVO, STEPPER, ERROR};
+
 class avatarObjectTremagiro{
   private:
     //サーバーのインスタンス
@@ -102,6 +128,7 @@ class avatarObjectTremagiro{
     void setBrowser();
     static void settingWebsocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length);
     void switchWebsocketInfoSetting();
+    void moveBody(String jointKey);
     void sendJson(String id, long value, bool enable);
     void sendJson(String id, String value);
     void updateFlagInit(JsonDocument* initJson);
@@ -109,10 +136,14 @@ class avatarObjectTremagiro{
     void sendNowMyAvatarInfoJson();
     int selectMotionNum(String id);
     void batteryMonitor(void *param);
-    void moving();
+    // void moving(String jointKey);
     bool saveRootPoseEEPROM(String poseKey);
     bool readRootPoseEEPROM(String rootPoseKey);
     void intWriteEEPROM(int startAddress, int value);
     int intReadEEPROM(int startAddress);
     String getRootPoseKey();
+    bool setAvatarInfoStruct(std::vector<avatarInfoStruct> &infoStruct, String jointKey, int value, bool enable);
+    int getAvatarInfoValue(std::vector<avatarInfoStruct> &infoStruct, String jointKey);
+    bool getAvatarInfoEnable(std::vector<avatarInfoStruct> &infoStruct, String jointKey);
+    actuatorType getActuatorType(String jointKey);
 };
