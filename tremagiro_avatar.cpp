@@ -44,6 +44,12 @@ void avatarObjectTremagiro::init(){
     setSettingBrowser(SETTING_HTML_NAME, SETTING_CSS_NAME, SETTING_IMG_NAME, SETTING_SCRIPT_NAME);
     webSocket.onEvent(settingWebsocketEvent);
   }
+  // I2C初期化
+  Wire.setSDA(SDA);
+  Wire.setSCL(SCL);
+  // アクチュエーターの初期化
+  avatarServo.begin();
+  myAvatar.init();
 }
 
 // モーション情報の習得
@@ -176,7 +182,11 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       webSocket.broadcastTXT(stringJson);
     }
     else if(tmpWebAppJson.id.equals("move-enable")){
-      // moveEnabel = value;
+      moveEnable = tmpWebAppJson.value;
+      // for(int i = 0;i < sizeof(tmpAvatarJointVal);i++){
+      //   if(joint)
+      // }
+      // goalAvatarJointVal = tmpAvatarJointVal;
     }else{ //idと一致する要素の値を更新する
       // JSONデータに反映
       jsonInfo.setPose(tmpPoseName,tmpWebAppJson.id, tmpWebAppJson.value, tmpWebAppJson.enable);
@@ -189,8 +199,9 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
         setAvatarInfoStruct(rootAvatarJointVal, tmpWebAppJson.id, tmpWebAppJson.value, tmpWebAppJson.enable);
       }
       // アクチュエーター動作
-      if(tmpWebAppJson.enable == true){
+      if(tmpWebAppJson.enable == true && moveEnable == true){
         moveBody(tmpWebAppJson.id);
+        goalAvatarJointVal = tmpAvatarJointVal;
       }
     }
     tmpWebAppJson.isUpdate = false;
@@ -201,12 +212,22 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
 void avatarObjectTremagiro::moveBody(String jointKey){
   // アクチュエータータイプを特定
   actuatorType actuator = getActuatorType(jointKey);
+  int val;
+  if(jointKey != getRootPoseKey()){
+    // 稼働値 = 基準の関節値　＋　動作差分
+    val = getAvatarInfoValue(tmpAvatarJointVal, jointKey) + getAvatarInfoValue(rootAvatarJointVal, jointKey);
+  }else{
+    // 稼働値 = 基準の関節値
+    val = getAvatarInfoValue(rootAvatarJointVal, jointKey);
+  }
   switch(actuator){
     case SERVO:
       // サーボモーター
+      avatarServo.write(jointKey, val);
       break;
     case STEPPER:
       // ステッピングモーター
+      myAvatar.setStepperInfo(230, val);
       break;
   }
 }
@@ -307,14 +328,9 @@ bool avatarObjectTremagiro::getAvatarInfoEnable(std::vector<avatarInfoStruct> &i
 
 // 指定したjointKeyのアクチュエータータイプを返す
 actuatorType avatarObjectTremagiro::getActuatorType(String jointKey){
-  for(String id : servoId){
-    if(id == jointKey){
-      return SERVO;
-    }
-  }
-  for(String id : stepperId){
-    if(id == jointKey){
-      return STEPPER;
+  for(avatarInfoStruct info : initJointValues){
+    if(info.jointKey == jointKey){
+      return info.actuator;
     }
   }
   return ERROR;

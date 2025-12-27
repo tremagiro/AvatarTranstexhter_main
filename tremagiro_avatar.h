@@ -10,12 +10,9 @@
 #include "sendServerFile.h"
 #include "PCA9685_control.h"
 
-// １アクチュエーターで必要な情報
-struct avatarInfoStruct{
-  String jointKey;
-  int value;
-  bool enable;
-};
+// I2C
+#define SDA 16
+#define SCL 17
 
 // Webアプリから受信時のJSONコマンド
 struct webAppJsonStruct{
@@ -28,50 +25,35 @@ struct webAppJsonStruct{
 // 動作モード
 enum useMode{SETTING_MODE, BUTTON_CONTROL_MODE};
 
-// 何も情報が保存されていない時に使用する初期値
-static const avatarInfoStruct initJointValues[JOINT_TOTAL] {
-  {"right-shoulder-roll", 90, true},
-  {"right-shoulder-pitch", 90, true},
-  {"right-elbow-pitch", 90, true},
-  {"body-lift", 4000, true},
-  {"right-foot-yaw", 90, true},
-  {"right-foot-roll", 90, true},
-  {"body-pitch", 90, true},
-  {"left-foot-roll", 90, true},
-  {"left-foot-yaw", 90, true},
-  {"backpack-pitch", 90, true},
-  {"left-elbow-pitch", 90, true},
-  {"left-shoulder-pitch", 90, true},
-  {"left-shoulder-roll", 90, true},
-  {"right-motor-speed", 90, true},
-  {"left-motor-speed", 90, true}
-};
-
-// サーボモーターで駆動する関節ID
-const String servoId[14]{
-  "right-shoulder-roll",
-  "right-shoulder-pitch",
-  "right-elbow-pitch",
-  "right-foot-yaw",
-  "right-foot-roll",
-  "body-pitch",
-  "left-foot-roll",
-  "left-foot-yaw",
-  "backpack-pitch",
-  "left-elbow-pitch",
-  "left-shoulder-pitch",
-  "left-shoulder-roll",
-  "right-motor-speed",
-  "left-motor-speed"
-};
-
-// ステッピングモーターで駆動する関節ID
-const String stepperId[1] = {
-  "body-lift"
-};
-
 // アクチュエーターの分類
 enum actuatorType{SERVO, STEPPER, ERROR};
+
+// １アクチュエーターで必要な情報
+struct avatarInfoStruct{
+  String jointKey;
+  int value;
+  bool enable;
+  actuatorType actuator;
+};
+
+// 何も情報が保存されていない時に使用する初期値
+static const avatarInfoStruct initJointValues[JOINT_TOTAL] {
+  {"right-shoulder-roll", 90, true, SERVO},
+  {"right-shoulder-pitch", 90, true, SERVO},
+  {"right-elbow-pitch", 90, true, SERVO},
+  {"body-lift", 4000, true, STEPPER},
+  {"right-foot-yaw", 90, true, SERVO},
+  {"right-foot-roll", 90, true, SERVO},
+  {"body-pitch", 90, true, SERVO},
+  {"left-foot-roll", 90, true, SERVO},
+  {"left-foot-yaw", 90, true, SERVO},
+  {"backpack-pitch", 90, true, SERVO},
+  {"left-elbow-pitch", 90, true, SERVO},
+  {"left-shoulder-pitch", 90, true, SERVO},
+  {"left-shoulder-roll", 90, true, SERVO},
+  {"right-motor-speed", 90, true, SERVO},
+  {"left-motor-speed", 90, true, SERVO}
+};
 
 class avatarObjectTremagiro{
   private:
@@ -118,6 +100,8 @@ class avatarObjectTremagiro{
     PCA9685control avatarServo = PCA9685control();
     //外部コントローラー制御のためのインスタンス
     AvatarTranstexhter_wire_core myAvatar = AvatarTranstexhter_wire_core(&Wire, 115200);
+    // 動作させるか
+    bool moveEnable = false;
   public:
     //プロトタイプ宣言
     avatarObjectTremagiro();
