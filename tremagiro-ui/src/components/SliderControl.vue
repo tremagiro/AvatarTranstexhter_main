@@ -47,7 +47,7 @@ const props = defineProps({
   step: { type: Number, default: 1 },
   label: { type: String, default: '' },
   keyJoint: { type: String, default: '' },
-  wsUrl: { type: String, default: null }
+  send: { type: Function, default: null }
 })
 
 const emit = defineEmits(['update:modelValue', 'update:disabled', 'change'])
@@ -66,17 +66,27 @@ watch(localValue, (v) => {
   if (!disabled.value) emit('update:modelValue', v)
   emit('change', v)
 
-  if (props.wsUrl) {
-    send({ label: props.label, key: props.keyJoint, value: v })
-  }
-  console.log("WebSocket message sent:", { label: props.label, key: props.keyJoint, value: v })
+  props.send?.({
+    key: props.keyJoint,
+    value: v,
+    disabled: props.disabled
+  })
+  console.log("WebSocket message sent:", { keyJoint: props.keyJoint, localValue: localValue.valueq, disabled: props.disabled })
 })
 
 watch(() => props.modelValue, (v) => {
   localValue.value = v
 })
 
-watch(disabled, (v) => emit('update:disabled', v))
+watch(disabled, (v) => {
+  emit('update:disabled', v)
+  props.send?.({
+    key: props.keyJoint,
+    value: localValue.value,
+    disabled: v
+  })
+  console.log("WebSocket message sent:", { keyJoint: props.keyJoint, localValue: localValue.value, disabled: props.disabled })
+})  
 
 function decrement() {
   const s = props.step || 1
@@ -103,7 +113,7 @@ function increment() {
     border:1px solid #e6e6e6;
     padding:12px;
     border-radius:8px;
-    background:#fff;
+    background:#c6e7d9;
     box-shadow:0 1px 2px rgba(0,0,0,0.03);
 }
 .main{ 
@@ -114,7 +124,8 @@ function increment() {
 }
 .label{
     color:#333; 
-    font-size:18px 
+    font-size:15px;
+    font-weight: bold;
 }
 .controls{
     display:flex; 
@@ -129,7 +140,7 @@ function increment() {
 /* .number{ width:84px; padding:6px; border:1px solid #ccc; border-radius:6px } */
 .number{
     flex: 0 0 100px;
-    font-size: 20px;
+    font-size: 17px;
 }
 .checkbox{
     display:flex; 
@@ -139,6 +150,9 @@ function increment() {
 }
 .checkbox input{ 
     transform:scale(1.1) 
+}
+.checkbox span{ 
+    font-size:14px 
 }
 .checkbox-button{ 
     display:flex; 

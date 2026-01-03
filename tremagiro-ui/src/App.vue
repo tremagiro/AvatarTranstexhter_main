@@ -1,28 +1,70 @@
 <template>
   <div ref="stage" class="stage">
     <div class="canvas" :style="canvasStyle">
-      <img src="/tremagiro.png" alt="tremagiro" class="bg" />
+      <img src="/TremagiroUi.png" alt="tremagiro" class="bg" />
 
       <div class="controls-area">
         <SliderControl
+          v-for="s in sliderPras"
           class="ctrl"
-          :style="{ left: '200px', top: '120px', width: '350px' }"
-          v-model:modelValue="pitch"
-          v-model:disabled="hold"
+          :style="{ left: s.style.x, top: s.style.y, width: s.style.width }"
+          v-model:disabled="s.disable"
           :step="1"
-          label="左ピッチ軸"
-          key-joint="left_pitch"
-          ws-url="ws://192.168.4.1:81"
+          :label="s.label"
+          :key-joint="s.keyJoint"
+          :key="s.keyJoint"
+          :min="s.range.min"
+          :max="s.range.max"
+          :send="send"
         />
       </div>
-
+      <div class="save-button">
+        <SaveButton
+          label="現在の値を保存"
+          key-id="save_settings"
+          :style="{ left: '1680px', top: '10px', width: '230px' }"
+          :send="send"
+          :disabled="hold"
+        />
+      </div>
+      <div class="download-button">
+        <DownloadButton
+          label="保存した値をダウンロード"
+          key-id="download_settings"
+          :style="{ left: '1680px', top: '60px', width: '230px' }"
+          :send="send"
+          :disabled="hold"
+        />
+      </div>
+      <div class="upload-button">
+        <UploadButton
+          label="JSONファイルを読み込む"
+          key-id="load_settings"
+          :style="{ left: '1680px', top: '110px', width: '230px' }"
+          :send="send"
+          :disabled="hold"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-  import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+  import { ref, computed, onMounted, onBeforeUnmount, reactive } from 'vue'
   import SliderControl from './components/SliderControl.vue'
+  import {websocketURL, sliderPras as sliderPrasRaw } from './data/uiParameter'
+  import SaveButton from './components/SaveButton.vue'
+  import UploadButton from './components/UploadButton.vue'
+  import DownloadButton from './components/DownloadButton.vue'
+  import { useWebSocket } from '@/components/avatarTranstechterWebSocket.js'
+
+  const { send, readyState } = useWebSocket(websocketURL, {
+    onOpen: () => console.log('[WS] open'),
+    onClose: (e) => console.log('[WS] close', e.code),
+    onError: (e) => console.log('[WS] error', e),
+  })
+
+  const sliderPras = reactive(sliderPrasRaw)
 
   const pitch = ref(180)
   const hold = ref(false)
@@ -74,20 +116,9 @@ html,body,#app{ height:100%; margin:0 }
   position:relative;
 }
 .bg{
-  position: absolute; 
-  inset: 0; 
-  width: 100%; 
-  height: 100%; 
-  object-fit: contain; 
-  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  transform: scale(0.8) translate(0px, -50px);
 } 
 .overlay{ display:none }
-/* .controls-area{
-  position: absolute;
-  left: 60px;
-  top: 60px;
-  width: 720px;
-  margin: 0;
-  z-index: 2;
-} */
 </style>

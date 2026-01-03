@@ -5,23 +5,39 @@
 #include <VFS.h>
 #include <LittleFS.h>
 
-static const char *htmlType = "text/html";
-static const char *cssType = "text/css";
-static const char *jpgType = "img/jpeg";
-static const char *pngType = "img/png";
-static const char *scriptType = "text/javascript";
+// static const char *htmlType = "text/html";
+// static const char *cssType = "text/css";
+// static const char *jpgType = "img/jpeg";
+// static const char *pngType = "img/png";
+// static const char *scriptType = "text/javascript";
+
+// class sendServerFile{
+//   private:
+//     String sendFileName;
+//     String sendFileType;
+//     WebServer* serverPointor;
+//   public:
+//     sendServerFile(WebServer* server, String fileName, String fileType){
+//       serverPointor = server;
+//       sendFileName = fileName;
+//       sendFileType = fileType;
+//     }
+//     void serveOn(String uri);
+//     void sendFile();
+// };
 
 class sendServerFile{
   private:
-    String sendFileName;
-    String sendFileType;
+    // String sendFileName;
+    // String sendFileType;
     WebServer* serverPointor;
   public:
-    sendServerFile(WebServer* server, String fileName, String fileType){
+    sendServerFile(WebServer* server){
       serverPointor = server;
-      sendFileName = fileName;
-      sendFileType = fileType;
+      // sendFileName = fileName;
+      // sendFileType = fileType;
     }
-    void serveOn(String uri);
-    void sendFile();
+    String contentTypeFromPath(const String& path);
+    bool sendFileIfExists(String path);
+    void handleNotFound();
 };

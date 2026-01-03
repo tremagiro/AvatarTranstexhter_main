@@ -78,10 +78,10 @@ class avatarObjectTremagiro{
     const char *SETTING_CSS_NAME = "/setting_style.css";
     const char *SETTING_IMG_NAME = "/robot.jpg";
     //表示するファイルの選択(初期値)
-    sendServerFile htmlServer;
-    sendServerFile cssServer;
-    sendServerFile scriptServer;
-    sendServerFile imgServer;
+    sendServerFile serverFiles;
+    // sendServerFile cssServer;
+    // sendServerFile scriptServer;
+    // sendServerFile imgServer;
     // ロボットの現状ポジション値
     std::vector<avatarInfoStruct> tmpAvatarJointVal;
     // ロボットの更新ポジション値
