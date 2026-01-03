@@ -44,14 +44,12 @@ void avatarObjectTremagiro::init(){
   Serial.println(picoIP);
   // ブラウザファイルの準備
   if(tmpUseMode == SETTING_MODE){
-    // setSettingBrowser(SETTING_HTML_NAME, SETTING_CSS_NAME, SETTING_IMG_NAME, SETTING_SCRIPT_NAME);
     server.on("/", HTTP_GET, [this]() { 
       serverFiles.sendFileIfExists("/index.html"); 
     });
     server.onNotFound([this]() {
       serverFiles.handleNotFound();
     });
-    // webSocket.onEvent(settingWebsocketEvent);
     webSocket.onEvent([this](uint8_t num, WStype_t type, uint8_t *payload, size_t length) {
       this->settingWebsocketEvent(num, type, payload, length);
     });
@@ -134,45 +132,51 @@ void avatarObjectTremagiro::setSettingBrowser(const char *setHtmlName, const cha
 void avatarObjectTremagiro::avatarLoop(){
   server.handleClient();
   webSocket.loop();
+  switchWebsocketInfoSetting();
 }
 
 // モーションエディタ起動時のWeb受信時に呼び出す処理
 void avatarObjectTremagiro::settingWebsocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length){
-  if (type == WStype_TEXT) {
-    String msg;
-    msg.reserve(length + 1);
-    for (size_t i = 0; i < length; i++) msg += (char)payload[i];
-    Serial.printf("[WS] recv #%u: %s\n", num, msg.c_str());
-  }
-  // switch (type) {
-  //   case WStype_CONNECTED: //接続時の処理
-  //     Serial.printf("[WebSocket] Client %u connected\n", num);
-  //     // ブラウザ側へ保存している初期値を送信する
-
-  //   case WStype_DISCONNECTED: //接続解除時の処理
-  //     Serial.printf("[WebSocket] Client %u disconnected\n", num);
-  //     break;
-
-  //   case WStype_TEXT: //受信時の処理
-  //     JsonDocument jsonText;
-  //     Serial.printf("[WebSocket] Received data: %s\n", payload);
-  //     // 受信JSONの解析
-  //     DeserializationError error = deserializeJson(jsonText, payload);
-  //     if (error) {
-  //       // 解析不可のJSONデータを受け取ったとき
-  //       Serial.println("JSON Parsing Failed!");
-  //       return;
-  //     }
-  //     // 内容分解
-  //     JsonPair doc = *jsonText.as<JsonObject>().begin();
-  //     JsonObject actuator = doc.value().as<JsonArray>()[0];
-  //     // JSONデータから値を取得
-  //     Serial.printf("Updated id:%s, value: %d, enable: %d\n", doc.key().c_str(), actuator["value"].as<int>(), actuator["enable"].as<bool>());
-  //     // 受信データの処理
-  //     // switchWebsocketInfoSetting(String(doc.key().c_str()), actuator["value"].as<int>(), actuator["enable"].as<bool>());
-  //     tmpWebAppJson = {String(doc.key().c_str()), actuator["value"].as<int>(), actuator["enable"].as<bool>(), true};
-  //     break;
+  // if (type == WStype_TEXT) {
+  //   String msg;
+  //   msg.reserve(length + 1);
+  //   for (size_t i = 0; i < length; i++) msg += (char)payload[i];
+  //   Serial.printf("[WS] recv #%u: %s\n", num, msg.c_str());
   // }
+  switch (type) {
+    case WStype_CONNECTED: //接続時の処理
+      Serial.printf("[WebSocket] Client %u connected\n", num);
+      // ブラウザ側へ保存している初期値を送信する
+
+    case WStype_DISCONNECTED: //接続解除時の処理
+      Serial.printf("[WebSocket] Client %u disconnected\n", num);
+      break;
+
+    case WStype_TEXT: //受信時の処理
+      //　JSON取得
+      String msg;
+      msg.reserve(length + 1);
+      for (size_t i = 0; i < length; i++){
+        msg += (char)payload[i];
+      }
+      Serial.printf("[WS] recv #%u: %s\n", num, msg.c_str());
+      // 受信JSONの解析
+      JsonDocument doc;
+      DeserializationError error = deserializeJson(doc, msg);
+      if (error) {
+        // 解析不可のJSONデータを受け取ったとき
+        Serial.println("JSON Parsing Failed!");
+        return;
+      }
+      // 内容分解
+      String id = doc["key"].as<String>();
+      int value = doc["value"].as<int>() | 0;
+      bool enable = !doc["disabled"].as<bool>();
+      // 受信データの処理
+      Serial.printf("Updated id:%s, value: %d, enable: %d\n", id.c_str(), value, enable);
+      tmpWebAppJson = {id, value, enable, true};
+      break;
+  }
 }
 
 // モーションエディタ用受信データの処理

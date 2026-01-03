@@ -101,7 +101,7 @@ class avatarObjectTremagiro{
     //外部コントローラー制御のためのインスタンス
     AvatarTranstexhter_wire_core myAvatar = AvatarTranstexhter_wire_core(&Wire, 115200);
     // 動作させるか
-    bool moveEnable = false;
+    bool moveEnable = true;
   public:
     //プロトタイプ宣言
     avatarObjectTremagiro();

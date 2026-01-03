@@ -35,5 +35,4 @@ void setup(){
 
 void loop(){
   avatar.avatarLoop();
-  avatar.switchWebsocketInfoSetting();
 }
