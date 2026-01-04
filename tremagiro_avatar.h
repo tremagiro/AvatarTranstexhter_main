@@ -14,6 +14,8 @@
 #define SDA 16
 #define SCL 17
 
+#define DELAY_WEBSOCKET 1
+
 // Webアプリから受信時のJSONコマンド
 struct webAppJsonStruct{
   String id;
@@ -101,7 +103,7 @@ class avatarObjectTremagiro{
     //外部コントローラー制御のためのインスタンス
     AvatarTranstexhter_wire_core myAvatar = AvatarTranstexhter_wire_core(&Wire, 115200);
     // 動作させるか
-    bool moveEnable = true;
+    bool moveEnable = false;
   public:
     //プロトタイプ宣言
     avatarObjectTremagiro();
@@ -113,14 +115,14 @@ class avatarObjectTremagiro{
     static void settingWebsocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length);
     void switchWebsocketInfoSetting();
     void moveBody(String jointKey);
-    void sendJson(String id, long value, bool enable);
-    void sendJson(String id, String value);
+    void sendJson(String id);
+    void sendJson(String id, JsonObject value);
+    void sendJointJson(String poseKey, String jointKey);
     void updateFlagInit(JsonDocument* initJson);
     void sendMyAvatarInfoJsonMotionNames();
     void sendNowMyAvatarInfoJson();
     int selectMotionNum(String id);
     void batteryMonitor(void *param);
-    // void moving(String jointKey);
     bool saveRootPoseEEPROM(String poseKey);
     bool readRootPoseEEPROM(String rootPoseKey);
     void intWriteEEPROM(int startAddress, int value);

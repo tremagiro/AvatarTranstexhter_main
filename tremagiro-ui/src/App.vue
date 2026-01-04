@@ -6,45 +6,58 @@
       <div class="controls-area">
         <SliderControl
           v-for="s in sliderPras"
+          :key="s.keyJoint"
+          v-model:modelValue="s.value"
+          v-model:disabled="s.disable"
           class="ctrl"
           :style="{ left: s.style.x, top: s.style.y, width: s.style.width }"
-          v-model:disabled="s.disable"
-          :step="1"
           :label="s.label"
           :key-joint="s.keyJoint"
-          :key="s.keyJoint"
           :min="s.range.min"
           :max="s.range.max"
           :send="send"
         />
       </div>
       <div class="save-button">
-        <SaveButton
+        <SimpleButton
           label="現在の値を保存"
-          key-id="save_settings"
-          :style="{ left: '1680px', top: '10px', width: '230px' }"
+          key-id="save"
+          :style="{ left: '1680px', top: '10px', width: '230px',
+            '--btn-bg-color': '#0096ed',
+            '--btn-text-color': 'white'
+          }"
           :send="send"
-          :disabled="hold"
         />
       </div>
       <div class="download-button">
-        <DownloadButton
+        <SimpleButton
           label="保存した値をダウンロード"
-          key-id="download_settings"
-          :style="{ left: '1680px', top: '60px', width: '230px' }"
+          key-id="download"
+          :style="{ left: '1680px', top: '60px', width: '230px' ,
+            '--btn-bg-color': '#124cca',
+            '--btn-text-color': 'white'
+          }"
           :send="send"
-          :disabled="hold"
         />
       </div>
       <div class="upload-button">
-        <UploadButton
+        <SimpleButton
           label="JSONファイルを読み込む"
-          key-id="load_settings"
-          :style="{ left: '1680px', top: '110px', width: '230px' }"
+          key-id="input"
+          :style="{ left: '1680px', top: '110px', width: '230px',
+            '--btn-bg-color': '#03288c',
+            '--btn-text-color': 'white'
+          }"
           :send="send"
-          :disabled="hold"
         />
       </div>
+      <MessageWindow v-model="toasts" />
+      <ToggleControl
+        label="動作を有効にする"
+        key-id="move-enable"
+        :send="send"
+        :style="{ left: '800px', top: '10px', '--font-size': '30px' }"
+      />
     </div>
   </div>
 </template>
@@ -53,15 +66,73 @@
   import { ref, computed, onMounted, onBeforeUnmount, reactive } from 'vue'
   import SliderControl from './components/SliderControl.vue'
   import {websocketURL, sliderPras as sliderPrasRaw } from './data/uiParameter'
-  import SaveButton from './components/SaveButton.vue'
-  import UploadButton from './components/UploadButton.vue'
-  import DownloadButton from './components/DownloadButton.vue'
   import { useWebSocket } from '@/components/avatarTranstechterWebSocket.js'
+  import SimpleButton from './components/SimpleButton.vue'
+  import MessageWindow from './components/MessageWindow.vue'
+  import { saveJsonWithPicker } from './components/saveJsonToFile'  
+  import ToggleControl from './components/ToggleControl.vue'
 
+  const toasts = ref([])
+  const moveEnable = ref(false)
+
+  // WebSocketのセットアップ
   const { send, readyState } = useWebSocket(websocketURL, {
+    reconnect: false,
+    // JSON形式のメッセージを受信したときの処理
     onOpen: () => console.log('[WS] open'),
+    // 接続が閉じられたときの処理
     onClose: (e) => console.log('[WS] close', e.code),
+    // エラーが発生したときの処理
     onError: (e) => console.log('[WS] error', e),
+    // メッセージを受信したときの処理
+    onMessage: async (ev) => {
+      console.log('[WS] recv raw:', ev.data)
+      let msg
+      // JSON形式にパース
+      try { msg = JSON.parse(ev.data) } catch { return }
+      // 分岐
+      if (msg.task) {
+        if( msg.task === 'saved' ) {
+          // 保存完了通知
+          pushToast({ type: 'success', title: '保存完了', body: '現在の値を保存しました。', ms: 2000 })
+        }
+        if (msg.task === 'download') {
+          // 保存するJSONデータの抽出
+          const extracted = msg.value
+          try {
+            const ts = new Date()
+            const pad = (n) => String(n).padStart(2, '0')
+            const name = `tremagiro_info.json`
+            const result = await saveJsonWithPicker(extracted, name)
+
+            pushToast({
+              type: 'success',
+              title: '保存しました',
+              body: `保存方法: ${result.method} / ファイル: ${result.filename}`,
+              ms: 2500
+            })
+          } catch (e) {
+            // ユーザーがキャンセルした場合もここに入る（AbortError）
+            pushToast({
+              type: 'warn',
+              title: '保存を中断',
+              body: e?.name === 'AbortError' ? '保存先の選択をキャンセルしました。' : String(e),
+              ms: 2500
+            })
+          }
+        }
+        if (msg.task === 'joint'){
+          // ジョイント情報更新
+          // 更新するJSONデータの抽出
+          const {id, value, enable}= msg.value
+          const slider = sliderPras.find(s => s.keyJoint === id)
+          if (slider) {
+            slider.value = value
+            slider.disable = !enable  
+          }
+        }
+      }
+    },
   })
 
   const sliderPras = reactive(sliderPrasRaw)
@@ -94,6 +165,16 @@
     transform: `scale(${scale.value})`,
     transformOrigin: 'top left'
   }))
+
+
+  function pushToast({ type='info', title='通知', body='', ms=2500 }) {
+    const id = crypto?.randomUUID?.() ?? String(Date.now() + Math.random())
+    toasts.value = [...toasts.value, { id, type, title, body }]
+    setTimeout(() => {
+      toasts.value = toasts.value.filter(t => t.id !== id)
+    }, ms)
+  }
+
 </script>
 
 <style>

@@ -1,4 +1,3 @@
-// #include "EEPROM.h"
 #include "tremagiro_avatar.h"
 
 webAppJsonStruct avatarObjectTremagiro::tmpWebAppJson = {};
@@ -28,39 +27,72 @@ avatarObjectTremagiro::avatarObjectTremagiro():
 
 //初期化
 void avatarObjectTremagiro::init(){
-  // LitteleFSの準備
+  // // LitteleFSの準備
+  // if (!LittleFS.begin()) {
+  //   Serial.println("[FS] LittleFS begin failed");
+  //   return;
+  // }
+  // Serial.println("[FS] LittleFS mounted");
+  // //アクセスポイントの準備
+  // WiFi.mode(WIFI_AP);
+  // WiFi.softAPConfig(IP, IP, SUBNET);
+  // WiFi.softAP(SSID, PASSWORD);
+  // IPAddress picoIP = WiFi.softAPIP();
+  // Serial.println("Access Point Started");
+  // Serial.print("AP IP address :");
+  // Serial.println(picoIP);
+  // // ブラウザファイルの準備
+  // if(tmpUseMode == SETTING_MODE){
+  //   server.on("/", HTTP_GET, [this]() { 
+  //     serverFiles.sendFileIfExists("/index.html"); 
+  //   });
+  //   server.onNotFound([this]() {
+  //     serverFiles.handleNotFound();
+  //   });
+  //   webSocket.onEvent([this](uint8_t num, WStype_t type, uint8_t *payload, size_t length) {
+  //     this->settingWebsocketEvent(num, type, payload, length);
+  //   });
+  // }
+  // //サーバーやWebScoketの開始
+  // server.begin();
+  // webSocket.begin();
+  // // I2C初期化
+  // Wire.setSDA(SDA);
+  // Wire.setSCL(SCL);
+  // // アクチュエーターの初期化
+  // avatarServo.begin();
+  // myAvatar.init();
+  // 1) LittleFS mount（必須）
   if (!LittleFS.begin()) {
     Serial.println("[FS] LittleFS begin failed");
     return;
   }
   Serial.println("[FS] LittleFS mounted");
-  //アクセスポイントの準備
   WiFi.mode(WIFI_AP);
   WiFi.softAPConfig(IP, IP, SUBNET);
   WiFi.softAP(SSID, PASSWORD);
-  IPAddress picoIP = WiFi.softAPIP();
+
   Serial.println("Access Point Started");
-  Serial.print("AP IP address :");
-  Serial.println(picoIP);
-  // ブラウザファイルの準備
-  if(tmpUseMode == SETTING_MODE){
-    server.on("/", HTTP_GET, [this]() { 
-      serverFiles.sendFileIfExists("/index.html"); 
+  Serial.print("AP IP address : ");
+  Serial.println(WiFi.softAPIP());
+
+  if (tmpUseMode == SETTING_MODE) {
+    server.on("/", HTTP_GET, [this]() {
+      serverFiles.sendFileIfExists("/index.html");
     });
     server.onNotFound([this]() {
       serverFiles.handleNotFound();
     });
-    webSocket.onEvent([this](uint8_t num, WStype_t type, uint8_t *payload, size_t length) {
-      this->settingWebsocketEvent(num, type, payload, length);
-    });
+    webSocket.onEvent(settingWebsocketEvent);
   }
-  //サーバーやWebScoketの開始
   server.begin();
   webSocket.begin();
-  // I2C初期化
+
+  Serial.println("[HTTP] server started :80");
+  Serial.println("[WS] server started :81");
+
   Wire.setSDA(SDA);
   Wire.setSCL(SCL);
-  // アクチュエーターの初期化
   avatarServo.begin();
   myAvatar.init();
 }
@@ -76,7 +108,8 @@ void avatarObjectTremagiro::readInfo(){
   if(LittleFS.exists(MOTION_FILE_ADD.c_str()) == true){
     // フラッシュメモリから読み込む
     Serial.printf("Read by %s.\n", MOTION_FILE_ADD.c_str());
-    JsonDocument initJsonDoc;
+    static JsonDocument initJsonDoc;
+    initJsonDoc.clear();
     File motionFile = LittleFS.open(MOTION_FILE_ADD.c_str(), "r");
     deserializeJson(initJsonDoc, motionFile);
     motionFile.close();
@@ -137,22 +170,24 @@ void avatarObjectTremagiro::avatarLoop(){
 
 // モーションエディタ起動時のWeb受信時に呼び出す処理
 void avatarObjectTremagiro::settingWebsocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length){
-  // if (type == WStype_TEXT) {
-  //   String msg;
-  //   msg.reserve(length + 1);
-  //   for (size_t i = 0; i < length; i++) msg += (char)payload[i];
-  //   Serial.printf("[WS] recv #%u: %s\n", num, msg.c_str());
-  // }
   switch (type) {
     case WStype_CONNECTED: //接続時の処理
+      // LED点灯
+      digitalWrite(LED_BUILTIN, HIGH);
       Serial.printf("[WebSocket] Client %u connected\n", num);
       // ブラウザ側へ保存している初期値を送信する
+      delay(100);
+      tmpWebAppJson = {"sendIinit", 0, true, true};
 
     case WStype_DISCONNECTED: //接続解除時の処理
+      // LED消灯
+      digitalWrite(LED_BUILTIN, LOW);
       Serial.printf("[WebSocket] Client %u disconnected\n", num);
       break;
 
     case WStype_TEXT: //受信時の処理
+      // LED点灯
+      digitalWrite(LED_BUILTIN, HIGH);
       //　JSON取得
       String msg;
       msg.reserve(length + 1);
@@ -161,7 +196,8 @@ void avatarObjectTremagiro::settingWebsocketEvent(uint8_t num, WStype_t type, ui
       }
       Serial.printf("[WS] recv #%u: %s\n", num, msg.c_str());
       // 受信JSONの解析
-      JsonDocument doc;
+      static JsonDocument doc;
+      doc.clear();
       DeserializationError error = deserializeJson(doc, msg);
       if (error) {
         // 解析不可のJSONデータを受け取ったとき
@@ -185,34 +221,35 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
     if(tmpWebAppJson.id.equals("save")){ //現在保持している値を本体に保存する
       Serial.println("Do save info");
       // JSONデータをファイルに保存
-      LittleFS.begin();
+      // LittleFS.begin();
       File motionFile = LittleFS.open(MOTION_FILE_ADD.c_str(), "w");
       String stringJson;
       serializeJson(jsonInfo.getJsonDocument(), stringJson);
       Serial.println(stringJson);
       motionFile.write(stringJson.c_str());
       motionFile.close();
-      LittleFS.end();
+      // LittleFS.end();
       // ROOTの値をEEPROMに保存
       saveRootPoseEEPROM(getRootPoseKey());
+      // 保存完了通知
+      sendJson("saved");
     }
-    else if(tmpWebAppJson.id.equals("download")){ //現在保持している値をブラウザへ送信する
-      String stringJson;
-      //モーションデータ数
-      serializeJson(jsonInfo.getJsonDocument(), stringJson);
-      // 送信するデータを表示
-      serializeJsonPretty(jsonInfo.getJsonDocument(), Serial);
-      Serial.println();
-      // Webへ送信
-      webSocket.broadcastTXT(stringJson);
+    else if(tmpWebAppJson.id.equals("download")){ //現在保持している値をアプリへ送信する
+      sendJson("download", jsonInfo.getJsonDocument().as<JsonObject>());
     }
-    else if(tmpWebAppJson.id.equals("move-enable")){
+    else if(tmpWebAppJson.id.equals("move-enable")){ // チェックボックスの値をアプリへ送信する
+      // UIの値をアクチュエーターに反映する
       moveEnable = tmpWebAppJson.value;
-      // for(int i = 0;i < sizeof(tmpAvatarJointVal);i++){
-      //   if(joint)
-      // }
-      // goalAvatarJointVal = tmpAvatarJointVal;
-    }else{ //idと一致する要素の値を更新する
+      Serial.printf("moveEnable: %d \n", moveEnable);
+      if(moveEnable == true){
+        // 全身のアクチュエーターに指示を送る
+      }
+    }
+    else if(tmpWebAppJson.id.equals("sendIinit")){ // 接続時にアプリへ情報を送る
+      // 今のジョイント情報を送信する
+      sendNowMyAvatarInfoJson();
+    }
+    else{ //idと一致する要素の値を更新する
       // JSONデータに反映
       jsonInfo.setPose(tmpPoseName,tmpWebAppJson.id, tmpWebAppJson.value, tmpWebAppJson.enable);
       if(jsonInfo.getPoseType(tmpPoseName) != ROOT){
@@ -255,6 +292,63 @@ void avatarObjectTremagiro::moveBody(String jointKey){
       myAvatar.setStepperInfo(230, val);
       break;
   }
+}
+
+// JSON形式でWebアプリへデータを送る
+void avatarObjectTremagiro::sendJson(String id){
+  String sendStringJson;
+  static JsonDocument send;
+  send.clear();
+  // 送信用JSONデータ作成
+  send["task"] = id;
+  serializeJson(send, sendStringJson);
+  // 送信するデータを表示
+  serializeJsonPretty(send, Serial);
+  Serial.println();
+  // Webへ送信
+  webSocket.broadcastTXT(sendStringJson);
+  delay(DELAY_WEBSOCKET);
+}
+
+// JSON形式でWebアプリへデータを送る
+void avatarObjectTremagiro::sendJson(String id, JsonObject value){
+  String stringJson;
+  static JsonDocument send;
+  send.clear();
+  // 送信用JSONデータ作成
+  send["task"] = id;
+  JsonObject valueObject = send["value"].to<JsonObject>();
+  valueObject.set(value);
+  serializeJson(send, stringJson);
+  // 送信するデータを表示
+  serializeJsonPretty(send, Serial);
+  Serial.println();
+  // Webへ送信
+  webSocket.broadcastTXT(stringJson);
+  delay(DELAY_WEBSOCKET);
+}
+
+// JSON形式で現在の情報をアプリへデータを送る
+void avatarObjectTremagiro::sendJointJson(String poseKey, String jointKey){
+  static JsonDocument jointJson;
+  jointJson.clear();
+  jointJson["id"] = jointKey;
+  jointJson["value"] = jsonInfo.getPose(poseKey, jointKey);
+  jointJson["enable"] = !jsonInfo.getEnablePose(poseKey, jointKey);
+  sendJson("joint", jointJson.as<JsonObject>());
+}
+
+// 現在のポーズ情報を全て送信する
+void avatarObjectTremagiro::sendNowMyAvatarInfoJson(){
+  for(int i = 0;i < JOINT_TOTAL;i++){
+    sendJointJson(tmpPoseName, initJointValues[i].jointKey);
+    webSocket.loop();
+    server.handleClient();
+  }
+  // JsonObject AllPoseJson;
+  // AllPoseJson.clear();
+  // jsonInfo.getJointJson(tmpPoseName, &AllPoseJson);
+  // sendJson(AllPoseJson);
 }
 
 // EEPROMにROOTポーズを書き込む

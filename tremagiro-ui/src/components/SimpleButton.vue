@@ -1,8 +1,8 @@
 <template>
-  <div class="download-button-control">
+  <div class="simple-button-control">
 
     <button
-      class="download-btn"
+      class="simple-btn"
       :disabled="disabled"
       @click="onClick"
     >
@@ -28,31 +28,31 @@ onMounted(() => connect())
 
 function onClick() {
   props.send?.({
-    label: props.label,
-    key: props.keyJoint,
-    value: true
+    key: props.keyId,
+    value: 0,
+    disabled: false
   })
-  console.log(`Download tremagiro info`)
+  console.log(props.keyId, "tremagiro info")
 }
 </script>
 
 <style scoped>
-.download-button-control{
+.simple-button-control{
   position: absolute; 
   display: flex;
   flex-direction: column;
 }
 
-.download-btn{
+.simple-btn{
   padding: 10px 16px;
   font-size: 16px;
   border-radius: 8px;
-  background: #124cca;
+  background: var(--btn-bg-color, #fdfdfd);
   cursor: pointer;
-  color: white;
+  color: var(--btn-text-color, #000);
 }   
 
-.download-btn:active{
+.simple-btn:active{
   background: #e0e0e0;
 }
 </style>
