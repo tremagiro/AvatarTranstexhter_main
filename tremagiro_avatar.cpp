@@ -207,7 +207,7 @@ void avatarObjectTremagiro::settingWebsocketEvent(uint8_t num, WStype_t type, ui
       // 内容分解
       String id = doc["key"].as<String>();
       int value = doc["value"].as<int>() | 0;
-      bool enable = !doc["disabled"].as<bool>();
+      bool enable = doc["enable"].as<bool>();
       // 受信データの処理
       Serial.printf("Updated id:%s, value: %d, enable: %d\n", id.c_str(), value, enable);
       tmpWebAppJson = {id, value, enable, true};
@@ -241,6 +241,7 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       // UIの値をアクチュエーターに反映する
       moveEnable = tmpWebAppJson.value;
       Serial.printf("moveEnable: %d \n", moveEnable);
+      // 保存する
       if(moveEnable == true){
         // 全身のアクチュエーターに指示を送る
       }
@@ -250,11 +251,9 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       sendNowMyAvatarInfoJson();
     }
     else{ //idと一致する要素の値を更新する
-      // JSONデータに反映
-      jsonInfo.setPose(tmpPoseName,tmpWebAppJson.id, tmpWebAppJson.value, tmpWebAppJson.enable);
       if(jsonInfo.getPoseType(tmpPoseName) != ROOT){
         // ROOTの以外
-        int val = tmpWebAppJson.value - getAvatarInfoValue(rootAvatarJointVal, tmpWebAppJson.id);
+        int val = jsonInfo.getPose(tmpPoseName, tmpWebAppJson.id) - getAvatarInfoValue(rootAvatarJointVal, tmpWebAppJson.id);
         setAvatarInfoStruct(goalAvatarJointVal, tmpWebAppJson.id, val, tmpWebAppJson.enable);
       }else{
         // ROOTの場合
@@ -417,8 +416,14 @@ String avatarObjectTremagiro::getRootPoseKey(){
 bool avatarObjectTremagiro::setAvatarInfoStruct(std::vector<avatarInfoStruct> &infoStruct, String jointKey, int value, bool enable){
   for(avatarInfoStruct &info : infoStruct){
     if(info.jointKey == jointKey){
+      // 変数に値を適用する
       info.value = value;
       info.enable = enable;
+      // JSON変数にも反映する
+      jsonInfo.setPose(tmpPoseName, jointKey, value, enable);
+      // アップデートログ
+      // Serial.println(enable);
+      Serial.printf("Update JSON data : poseName = %s, jointKey = %s, value = %d, enable = %d\n", tmpPoseName.c_str(), jointKey.c_str(), jsonInfo.getPose(tmpPoseName, jointKey), jsonInfo.getEnablePose(tmpPoseName, jointKey));
       return true;
     }
   }
