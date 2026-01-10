@@ -115,6 +115,7 @@ class avatarObjectTremagiro{
     static void settingWebsocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length);
     void switchWebsocketInfoSetting();
     void moveBody(String jointKey);
+    void movePosee(String poseKey);
     void sendJson(String id);
     void sendJson(String id, JsonObject value);
     void sendJointJson(String poseKey, String jointKey);

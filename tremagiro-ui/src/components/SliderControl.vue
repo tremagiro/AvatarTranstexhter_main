@@ -70,13 +70,13 @@ watch(localValue, (v) => {
   props.send?.({
     key: props.keyJoint,
     value: v,
-    disabled: localDisabled.value,
+    enable: !localDisabled.value,
   })
 
   console.log('[SliderControl] send', {
     key: props.keyJoint,
     value: v,
-    disabled: localDisabled.value,
+    enable: !localDisabled.value,
   })
 })
 

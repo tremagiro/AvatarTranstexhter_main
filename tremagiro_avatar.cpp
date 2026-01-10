@@ -118,7 +118,7 @@ void avatarObjectTremagiro::readInfo(){
     tmpPoseName = getRootPoseKey();
     // ROOT状態をセットする
     for(int i = 0;i < JOINT_TOTAL;i++){
-      rootAvatarJointVal.push_back({jointKeys[i], jsonInfo.getPose(getRootPoseKey(), jointKeys[i]), true});
+      rootAvatarJointVal.push_back({jointKeys[i], jsonInfo.getPose(getRootPoseKey(), jointKeys[i]), jsonInfo.getEnablePose(getRootPoseKey(), jointKeys[i])});
       // Serial.printf("%s:%d\n", jointKeys[i].c_str(), jsonInfo.getPose(getRootPoseKey(), jointKeys[i]));
     }
   }else if(readRootPoseEEPROM(tmpPoseName) == true){
@@ -244,6 +244,7 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       // 保存する
       if(moveEnable == true){
         // 全身のアクチュエーターに指示を送る
+        movePosee(tmpPoseName);
       }
     }
     else if(tmpWebAppJson.id.equals("sendIinit")){ // 接続時にアプリへ情報を送る
@@ -260,9 +261,9 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
         setAvatarInfoStruct(rootAvatarJointVal, tmpWebAppJson.id, tmpWebAppJson.value, tmpWebAppJson.enable);
       }
       // アクチュエーター動作
-      if(tmpWebAppJson.enable == true && moveEnable == true){
+      if(moveEnable == true){
         moveBody(tmpWebAppJson.id);
-        goalAvatarJointVal = tmpAvatarJointVal;
+
       }
     }
     tmpWebAppJson.isUpdate = false;
@@ -276,20 +277,61 @@ void avatarObjectTremagiro::moveBody(String jointKey){
   int val;
   if(jointKey != getRootPoseKey()){
     // 稼働値 = 基準の関節値　＋　動作差分
-    val = getAvatarInfoValue(tmpAvatarJointVal, jointKey) + getAvatarInfoValue(rootAvatarJointVal, jointKey);
+    val = getAvatarInfoValue(goalAvatarJointVal, jointKey) + getAvatarInfoValue(rootAvatarJointVal, jointKey);
   }else{
     // 稼働値 = 基準の関節値
     val = getAvatarInfoValue(rootAvatarJointVal, jointKey);
   }
-  switch(actuator){
-    case SERVO:
-      // サーボモーター
-      avatarServo.write(jointKey, val);
-      break;
-    case STEPPER:
-      // ステッピングモーター
-      myAvatar.setStepperInfo(230, val);
-      break;
+  bool enable = jsonInfo.getEnablePose(tmpPoseName, jointKey);
+  if(enable == true){
+    String actuatorName;
+    switch(actuator){
+      case SERVO:
+        // サーボモーター
+        avatarServo.write(jointKey, val);
+        actuatorName = "Servo";
+        break;
+      case STEPPER:
+        // ステッピングモーター
+        myAvatar.setStepperInfo(230, val);
+        actuatorName = "Stepper";
+        break;
+    }
+    Serial.printf("Move actuator : joint = %s, val = %d, actuator Type : %s\n", jointKey.c_str(), val, actuatorName.c_str());
+  }
+  // 現状値を動作後の値に更新する
+  setAvatarInfoStruct(tmpAvatarJointVal, jointKey, val, enable);
+  // tmpAvatarJointVal = goalAvatarJointVal;
+}
+
+// 全アクチュエーターを更新する
+void avatarObjectTremagiro::movePosee(String poseKey){
+  tmpPoseName = poseKey;
+  // 変数に反映
+  if(jsonInfo.isPose(poseKey) == true && moveEnable == true){
+    std::vector<avatarInfoStruct> *avatarJointVal;
+    if(jsonInfo.getPoseType(poseKey) == ROOT){
+      // ROOT変数に反映
+      avatarJointVal = &rootAvatarJointVal;
+    }else{
+      // 変数に反映
+      avatarJointVal = &goalAvatarJointVal;
+    }
+    // 変数を更新する
+    for(int i = 0;i < JOINT_TOTAL;i++){
+      setAvatarInfoStruct(*avatarJointVal, initJointValues[i].jointKey, jsonInfo.getPose(poseKey, initJointValues[i].jointKey), jsonInfo.getEnablePose(poseKey, initJointValues[i].jointKey));
+      moveBody(initJointValues[i].jointKey);
+    }
+    // 現在値を今の値に更新する
+    if(jsonInfo.getPoseType(poseKey) == ROOT){
+      tmpAvatarJointVal = rootAvatarJointVal;
+    }
+    else{
+      for(int i=0;i<JOINT_TOTAL;i++){
+        int val = getAvatarInfoValue(goalAvatarJointVal, initJointValues[i].jointKey) + getAvatarInfoValue(rootAvatarJointVal, initJointValues[i].jointKey);
+        setAvatarInfoStruct(tmpAvatarJointVal, initJointValues[i].jointKey, val, getAvatarInfoEnable(rootAvatarJointVal, initJointValues[i].jointKey));
+      }
+    }
   }
 }
 
@@ -333,7 +375,7 @@ void avatarObjectTremagiro::sendJointJson(String poseKey, String jointKey){
   jointJson.clear();
   jointJson["id"] = jointKey;
   jointJson["value"] = jsonInfo.getPose(poseKey, jointKey);
-  jointJson["enable"] = !jsonInfo.getEnablePose(poseKey, jointKey);
+  jointJson["enable"] = jsonInfo.getEnablePose(poseKey, jointKey);
   sendJson("joint", jointJson.as<JsonObject>());
 }
 

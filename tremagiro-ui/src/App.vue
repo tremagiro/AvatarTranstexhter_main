@@ -128,7 +128,7 @@
           const slider = sliderPras.find(s => s.keyJoint === id)
           if (slider) {
             slider.value = value
-            slider.disable = enable  
+            slider.disable = !enable  
           }
         }
       }
