@@ -122,10 +122,12 @@ class avatarObjectTremagiro{
     void sendJson(String id);
     void sendJson(String id, JsonObject value);
     void sendJointJson(String poseKey, String jointKey);
+    void sendPoseName(String poseKey);
+    void sendMotionName(String motionKey);
     void updateFlagInit(JsonDocument* initJson);
     void sendMyAvatarInfoJsonPoseNames();
     void sendMyAvatarInfoJsonMotionNames();
-    void sendNowMyAvatarInfoJson();
+    void sendNowMyAvatarInfoJson(bool sendList = true);
     int selectMotionNum(String id);
     void batteryMonitor(void *param);
     bool saveRootPoseEEPROM(String poseKey);

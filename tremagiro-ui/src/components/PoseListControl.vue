@@ -1,6 +1,6 @@
 <template>
   <!-- 位置は親から渡された pos をそのまま使う（拡大縮小しても親基準で固定） -->
-  <div class="list-control">
+  <div class="pose-list-control">
     <label class="label">{{ label }}</label>
 
     <select
@@ -37,11 +37,28 @@
         {{ buttonRightLabel }}
       </button>
     </div>
+    <AddPoseDialog
+      v-if="showAddPose"
+      v-model:open="showAddPose"
+      v-model:value="newPoseName"
+      title="ポーズ名を入力"
+      placeholder="ポーズ名(半角のみ入力可能)"
+      @confirm="onAddPoseConfirm"
+      @cancel="showAddPose = false"
+    />
+    <ConfirmDialog
+      v-model:open="showConfirm"
+      :title="ポーズの削除"
+      :message="confirmMessage"
+      @confirm="onConfirmResult"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import AddPoseDialog from './AddPoseDialog.vue'
+import ConfirmDialog from './ConfirmDialog.vue'
 
 /**
  * ListControl
@@ -49,6 +66,12 @@ import { computed, ref, watch } from 'vue'
  * - 位置は親から pos で受け取り、そのまま absolute 配置
  * - リスト変更時・ボタン押下時に sendJson(payload) を呼ぶ
  */
+
+const showAddPose = ref(false)
+const newPoseName = ref('')
+const showConfirm = ref(false)
+const confirmMessage = ref('')
+
 
 const props = defineProps({
   // 表示
@@ -69,8 +92,8 @@ const props = defineProps({
   // ボタン
   buttonLeftLabel: { type: String, default: '追加' },
   buttonRightLabel: { type: String, default: '削除' },
-  buttonLeftAction: { type: String, default: 'add' },
-  buttonRightAction: { type: String, default: 'delete' },
+  buttonLeftAction: { type: String, default: 'addPose' },
+  buttonRightAction: { type: String, default: 'deletePose' },
 
   // 状態
   disabled: { type: Boolean, default: false },
@@ -122,15 +145,50 @@ function onButtonClick(actionName) {
   emit('action', actionName)
 
   console.log('[ListControl] button click', actionName, localValue.value)
+  if (actionName === 'addPose') {
+    // ポーズ名入力ボックスを出す
+    showAddPose.value = true
+    return
+  }else if(actionName === 'deletePose'){
+    // 確認ダイアログを出す
+    confirmMessage.value = `ポーズ「${localValue.value}」を削除してもよろしいですか？`
+    showConfirm.value = true
+  }else{
+    send({
+      key: actionName,
+      keyValue: localValue.value, // 今選んでいる値も一緒に送る
+    })
+  }
+}
+
+function onAddPoseConfirm() {
+  if (!newPoseName.value) {
+    return
+  }
+  console.log('[ListControl] add pose confirm', newPoseName.value)
   send({
-    key: actionName,
-    keyValue: localValue.value, // 今選んでいる値も一緒に送る
+    key: 'addPose',
+    keyValue: newPoseName.value,
   })
+  showAddPose.value = false
+  newPoseName.value = ''
+}
+
+function onConfirmResult(confirmed) {
+  console.log('onConfirmResult', confirmed)
+  if (confirmed === 'yes') {
+    console.log('[ListControl] delete pose confirm', localValue.value)
+    send({
+      key: 'deletePose',
+      keyValue: localValue.value,
+    })
+  }
+  showConfirm.value = false
 }
 </script>
 
 <style scoped>
-.list-control {
+.pose-list-control {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

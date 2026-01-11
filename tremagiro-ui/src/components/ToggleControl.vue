@@ -13,6 +13,7 @@
 </template>
 
 <script setup>
+import { nextTick } from 'vue'
 const props = defineProps({
   /** チェック状態（親と同期したい場合） */
   modelValue: { type: Boolean, default: false },
@@ -34,6 +35,30 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'change'])
+
+// 親からref経由で操作したい場合に使う
+// usage: toggleRef.value?.setChecked(true, { send: true })
+async function setChecked(next, { send = false } = {}) {
+  const v = !!next
+
+  // v-model を更新（親側の状態を更新）
+  emit('update:modelValue', v)
+  emit('change', v)
+
+  // 親の状態が反映されてDOMが更新されるのを待つ（任意）
+  await nextTick()
+
+  if (send) {
+    props.send?.({
+      key: props.keyId,
+      value: v,
+      disabled: false,
+    })
+    console.log('[ToggleControl] send(programmatic)', { key: props.keyId, value: v })
+  }
+}
+
+defineExpose({ setChecked })
 
 function onChange(e) {
   const next = !!e.target.checked

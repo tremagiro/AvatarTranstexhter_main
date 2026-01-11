@@ -58,8 +58,9 @@
         key-id="move-enable"
         :send="send"
         :style="{ left: '800px', top: '10px', '--font-size': '30px' }"
+        v-model="moveEnable"
       />
-      <ListControl
+      <PoseListControl
         :style="{
           position: 'absolute',
           left: '10px',
@@ -88,13 +89,14 @@
   import MessageWindow from './components/MessageWindow.vue'
   import { saveJsonWithPicker } from './components/saveJsonToFile'
   import ToggleControl from './components/ToggleControl.vue'
-  import ListControl from './components/ListControl.vue'
+  import PoseListControl from './components/PoseListControl.vue'
   import { pickJsonFiles } from './components/loadJsonAndSend'
 
   const toasts = ref([])
   const moveEnable = ref(false)
   const poseList = ref([])
   const selectedPose = ref('')
+  const moveToggleRef = ref(null)
 
   function onJsonFileLoaded(json, meta) {
     // 受け取ったJSONを、親の sendJson でそのまま送信する
@@ -206,8 +208,17 @@
             }
           }
         }
+        if (msg.task === 'dispPoseKey') {
+          const {value} = msg.value
+          selectedPose.value = value
+        }
+        if (msg.task === 'powerEnable') {
+          // 電源オン
+          moveEnable.value = true
+        }
         if (msg.task === 'powerDisable') {
           // 電源オフ
+          moveEnable.value = false
         }
         if ("deletePose-failure" === msg.task) {
           pushToast({
