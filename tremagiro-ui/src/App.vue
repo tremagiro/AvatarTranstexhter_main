@@ -48,7 +48,8 @@
             '--btn-bg-color': '#03288c',
             '--btn-text-color': 'white'
           }"
-          :send="send"
+          :send="() => {}"
+          @click.stop="onUploadButtonClick"
         />
       </div>
       <MessageWindow v-model="toasts" />
@@ -58,6 +59,20 @@
         :send="send"
         :style="{ left: '800px', top: '10px', '--font-size': '30px' }"
       />
+      <ListControl
+        :style="{
+          position: 'absolute',
+          left: '10px',
+          top: '10px',
+          width: '200px',
+          height: '140px'
+        }"
+        label="ポーズ"
+        :options="poseList"
+        v-model="selectedPose"
+        keyJoint="pose"
+        :sendJson="sendJson"
+      />
     </div>
   </div>
 </template>
@@ -65,43 +80,91 @@
 <script setup>
   import { ref, computed, onMounted, onBeforeUnmount, reactive } from 'vue'
   import SliderControl from './components/SliderControl.vue'
-  import {websocketURL, sliderPras as sliderPrasRaw } from './data/uiParameter'
+  import { websocketURL, sliderPras as sliderPrasRaw } from './data/uiParameter'
   import { useWebSocket } from '@/components/avatarTranstechterWebSocket.js'
   import SimpleButton from './components/SimpleButton.vue'
   import MessageWindow from './components/MessageWindow.vue'
-  import { saveJsonWithPicker } from './components/saveJsonToFile'  
+  import { saveJsonWithPicker } from './components/saveJsonToFile'
   import ToggleControl from './components/ToggleControl.vue'
+  import ListControl from './components/ListControl.vue'
+  import { pickJsonFiles } from './components/loadJsonAndSend'
 
   const toasts = ref([])
   const moveEnable = ref(false)
 
+  function onJsonFileLoaded(json, meta) {
+    // 受け取ったJSONを、親の sendJson でそのまま送信する
+    if (readyState?.value !== WebSocket.OPEN) {
+      pushToast({
+        type: 'warn',
+        title: '送信できません',
+        body: `WebSocketがOPENではありません (state=${readyState?.value})`,
+        ms: 3000,
+      })
+      return
+    }
+
+    const payload = {
+      key: 'upload',
+      json,
+      filename: meta?.filename,
+    }
+
+    sendJson(payload)
+    pushToast({ type: 'success', title: '送信完了', body: `JSONを送信しました: ${meta?.filename ?? ''}`, ms: 2000 })
+  }
+
+  async function onUploadButtonClick() {
+    try {
+      const [picked] = await pickJsonFiles({ multiple: false })
+      console.log('Picked JSON file:', picked.filename, picked.json)
+      onJsonFileLoaded(picked.json, { filename: picked.filename })
+    } catch (e) {
+      console.error('onUploadButtonClick error:', e)
+
+      const msg = String(e?.message ?? e)
+      const isCanceled =
+        e?.name === 'AbortError' ||
+        msg.includes('File selection canceled') ||
+        msg.includes('No file selected')
+
+      if (isCanceled) {
+        pushToast({
+          type: 'info',
+          title: 'キャンセル',
+          body: 'ファイル選択をキャンセルしました。',
+          ms: 1800,
+        })
+        return
+      }
+
+      pushToast({
+        type: 'warn',
+        title: '読み込みを中断',
+        body: msg,
+        ms: 3000,
+      })
+    }
+  }
+
   // WebSocketのセットアップ
   const { send, readyState } = useWebSocket(websocketURL, {
     reconnect: false,
-    // JSON形式のメッセージを受信したときの処理
     onOpen: () => console.log('[WS] open'),
-    // 接続が閉じられたときの処理
     onClose: (e) => console.log('[WS] close', e.code),
-    // エラーが発生したときの処理
     onError: (e) => console.log('[WS] error', e),
-    // メッセージを受信したときの処理
     onMessage: async (ev) => {
       console.log('[WS] recv raw:', ev.data)
       let msg
-      // JSON形式にパース
       try { msg = JSON.parse(ev.data) } catch { return }
-      // 分岐
+
       if (msg.task) {
-        if( msg.task === 'saved' ) {
-          // 保存完了通知
+        if (msg.task === 'saved') {
           pushToast({ type: 'success', title: '保存完了', body: '現在の値を保存しました。', ms: 2000 })
         }
         if (msg.task === 'download') {
-          // 保存するJSONデータの抽出
           const extracted = msg.value
           try {
-            const ts = new Date()
-            const pad = (n) => String(n).padStart(2, '0')
             const name = `tremagiro_info.json`
             const result = await saveJsonWithPicker(extracted, name)
 
@@ -112,7 +175,6 @@
               ms: 2500
             })
           } catch (e) {
-            // ユーザーがキャンセルした場合もここに入る（AbortError）
             pushToast({
               type: 'warn',
               title: '保存を中断',
@@ -121,24 +183,27 @@
             })
           }
         }
-        if (msg.task === 'joint'){
-          // ジョイント情報更新
-          // 更新するJSONデータの抽出
-          const {id, value, enable}= msg.value
+        if (msg.task === 'joint') {
+          const { id, value, enable } = msg.value
           const slider = sliderPras.find(s => s.keyJoint === id)
           if (slider) {
             slider.value = value
-            slider.disable = !enable  
+            slider.disable = !enable
           }
+        }
+        if (msg.task === 'upload') {
+          console.log('[WS] upload command received')
         }
       }
     },
   })
 
-  const sliderPras = reactive(sliderPrasRaw)
+  // sendJson: 既存WebSocket送信関数(send)をラップして、常にJSON文字列として送る
+  function sendJson(obj) {
+    send(JSON.stringify(obj))
+  }
 
-  const pitch = ref(180)
-  const hold = ref(false)
+  const sliderPras = reactive(sliderPrasRaw)
 
   const DESIGN_W = 1920
   const DESIGN_H = 1080
@@ -150,7 +215,7 @@
     if (!stage.value) return
     const w = stage.value.clientWidth
     const h = stage.value.clientHeight
-    scale.value = Math.max(w / DESIGN_W, h / DESIGN_H) // 埋める
+    scale.value = Math.max(w / DESIGN_W, h / DESIGN_H)
   }
 
   onMounted(() => {
@@ -166,15 +231,13 @@
     transformOrigin: 'top left'
   }))
 
-
-  function pushToast({ type='info', title='通知', body='', ms=2500 }) {
+  function pushToast({ type = 'info', title = '通知', body = '', ms = 2500 }) {
     const id = crypto?.randomUUID?.() ?? String(Date.now() + Math.random())
     toasts.value = [...toasts.value, { id, type, title, body }]
     setTimeout(() => {
       toasts.value = toasts.value.filter(t => t.id !== id)
     }, ms)
   }
-
 </script>
 
 <style>
@@ -202,4 +265,10 @@ html,body,#app{ height:100%; margin:0 }
   transform: scale(0.8) translate(0px, -50px);
 } 
 .overlay{ display:none }
+
+.upload-button {
+  position: relative;
+  z-index: 3;
+  cursor: pointer;
+}
 </style>

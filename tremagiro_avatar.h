@@ -96,6 +96,8 @@ class avatarObjectTremagiro{
     useMode tmpUseMode = SETTING_MODE;
     // Webブラウザから受信したJSONコマンド
     static webAppJsonStruct tmpWebAppJson;
+    // Webブラウザから受信したJSON
+    static JsonDocument tmpJson;
     // JSON操作インスタンス
     avatarTranstexhterJsonCore jsonInfo = avatarTranstexhterJsonCore();
     //サーボモーター駆動のためのインスタンス

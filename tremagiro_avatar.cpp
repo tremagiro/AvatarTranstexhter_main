@@ -1,6 +1,7 @@
 #include "tremagiro_avatar.h"
 
 webAppJsonStruct avatarObjectTremagiro::tmpWebAppJson = {};
+JsonDocument avatarObjectTremagiro::tmpJson;
 
 // コンストラクタ
 avatarObjectTremagiro::avatarObjectTremagiro():
@@ -208,6 +209,9 @@ void avatarObjectTremagiro::settingWebsocketEvent(uint8_t num, WStype_t type, ui
       String id = doc["key"].as<String>();
       int value = doc["value"].as<int>() | 0;
       bool enable = doc["enable"].as<bool>();
+      tmpJson.clear();
+      Serial.println(doc["json"].as<String>());
+      tmpJson.set(doc["json"]);
       // 受信データの処理
       Serial.printf("Updated id:%s, value: %d, enable: %d\n", id.c_str(), value, enable);
       tmpWebAppJson = {id, value, enable, true};
@@ -251,6 +255,19 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       // 今のジョイント情報を送信する
       sendNowMyAvatarInfoJson();
     }
+    else if(tmpWebAppJson.id.equals("upload")){
+      // JSONデータを更新
+      jsonInfo.setJsonDocument(tmpJson);
+      serializeJsonPretty(jsonInfo.getJsonDocument(), Serial);
+      Serial.println("");
+      // 現在のポーズ名を確認する（ない場合はROOTポーズ名に設定する）
+      if(jsonInfo.isPose(tmpPoseName) != true){
+        tmpPoseName = getRootPoseKey();
+      }
+      // UIとアクチュエーターも更新する
+      sendNowMyAvatarInfoJson();
+      movePosee(tmpPoseName);
+    }
     else{ //idと一致する要素の値を更新する
       if(jsonInfo.getPoseType(tmpPoseName) != ROOT){
         // ROOTの以外
@@ -263,7 +280,6 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       // アクチュエーター動作
       if(moveEnable == true){
         moveBody(tmpWebAppJson.id);
-
       }
     }
     tmpWebAppJson.isUpdate = false;

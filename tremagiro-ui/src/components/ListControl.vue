@@ -1,0 +1,184 @@
+<template>
+  <!-- 位置は親から渡された pos をそのまま使う（拡大縮小しても親基準で固定） -->
+  <div class="list-control">
+    <label class="label">{{ label }}</label>
+
+    <select
+      class="listbox"
+      v-model="localValue"
+      :disabled="disabled"
+      @change="onListChange"
+    >
+      <option
+        v-for="opt in normalizedOptions"
+        :key="String(opt.value)"
+        :value="opt.value"
+      >
+        {{ opt.label }}
+      </option>
+    </select>
+
+    <div class="buttons">
+      <button
+        class="btn"
+        type="button"
+        :disabled="disabled"
+        @click="onButtonClick(buttonLeftAction)"
+      >
+        {{ buttonLeftLabel }}
+      </button>
+
+      <button
+        class="btn"
+        type="button"
+        :disabled="disabled"
+        @click="onButtonClick(buttonRightAction)"
+      >
+        {{ buttonRightLabel }}
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+
+/**
+ * ListControl
+ * - ラベル / リストボックス / 横並びボタン2つ
+ * - 位置は親から pos で受け取り、そのまま absolute 配置
+ * - リスト変更時・ボタン押下時に sendJson(payload) を呼ぶ
+ */
+
+const props = defineProps({
+  // 表示
+  label: { type: String, default: '' },
+
+  // リスト
+  modelValue: { type: [String, Number], default: '' }, // v-model
+  options: {
+    // 文字列配列 or {label,value} の配列
+    type: Array,
+    default: () => [],
+  },
+
+  // 送信
+  keyJoint: { type: String, default: '' },
+  sendJson: { type: Function, default: null },
+
+  // ボタン
+  buttonLeftLabel: { type: String, default: '追加' },
+  buttonRightLabel: { type: String, default: '削除' },
+  buttonLeftAction: { type: String, default: 'left' },
+  buttonRightAction: { type: String, default: 'right' },
+
+  // 状態
+  disabled: { type: Boolean, default: false },
+})
+
+const emit = defineEmits(['update:modelValue', 'change', 'action'])
+
+// props は直接変更できないのでローカルにミラー
+const localValue = ref(props.modelValue)
+
+watch(
+  () => props.modelValue,
+  (v) => {
+    localValue.value = v
+  }
+)
+
+// options を {label,value} 形式に正規化
+const normalizedOptions = computed(() => {
+  return (props.options || []).map((o) => {
+    if (o && typeof o === 'object' && 'value' in o) {
+      return {
+        label: String(o.label ?? o.value),
+        value: o.value,
+      }
+    }
+    // string/number の配列
+    return { label: String(o), value: o }
+  })
+})
+
+function send(payload) {
+  props.sendJson?.(payload)
+  console.log('[ListControl] sendJson', payload)
+}
+
+function onListChange() {
+  emit('update:modelValue', localValue.value)
+  emit('change', localValue.value)
+
+  send({
+    key: props.keyJoint,
+    type: 'list',
+    value: localValue.value,
+  })
+}
+
+function onButtonClick(actionName) {
+  emit('action', actionName)
+
+  send({
+    key: props.keyJoint,
+    type: 'button',
+    action: actionName,
+    value: localValue.value, // 今選んでいる値も一緒に送る
+  })
+}
+</script>
+
+<style scoped>
+.list-control {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #e6e6e6;
+  background: #bfdfee;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+
+.label {
+  color: #000000;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.listbox {
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 15px;
+  background: #fff;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #bbb;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.btn:disabled,
+.listbox:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+</style>

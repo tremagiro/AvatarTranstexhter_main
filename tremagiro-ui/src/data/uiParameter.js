@@ -4,7 +4,7 @@ export const sliderPras = [
     {
         label: "右肩ロール軸",
         keyJoint: "right-shoulder-roll",
-        style:{x: '200px', y: '10px', width: '350px'},
+        style:{x: '220px', y: '10px', width: '350px'},
         range:{min:0, max: 180},
         disable: false,
         value: 90
@@ -12,7 +12,7 @@ export const sliderPras = [
     {
         label: "右肩ピッチ軸",
         keyJoint: "right-shoulder-pitch",
-        style:{x: '200px', y: '140px', width: '350px'},
+        style:{x: '220px', y: '140px', width: '350px'},
         range:{min:0, max: 180},
         disable: false,
         value: 90
@@ -20,7 +20,7 @@ export const sliderPras = [
     {
         label: "右肘ピッチ軸",
         keyJoint: "right-elbow-pitch",
-        style:{x: '200px', y: '270px', width: '350px'},
+        style:{x: '220px', y: '270px', width: '350px'},
         range:{min:0, max: 180},
         disable: false,
         value: 90
@@ -28,7 +28,7 @@ export const sliderPras = [
     {
         label: "本体上昇",
         keyJoint: "body-lift",
-        style:{x: '200px', y: '400px', width: '350px'},
+        style:{x: '220px', y: '400px', width: '350px'},
         range:{min:0, max: 4000},
         disable: false,
         value: 90
@@ -36,7 +36,7 @@ export const sliderPras = [
     {
         label: "本体ピッチ軸",
         keyJoint: "body-pitch",
-        style:{x: '200px', y: '530px', width: '350px'},
+        style:{x: '220px', y: '530px', width: '350px'},
         range:{min:0, max: 180},
         disable: false,
         value: 0
@@ -44,7 +44,7 @@ export const sliderPras = [
     {
         label: "右足ヨー軸",
         keyJoint: "right-foot-yaw",
-        style:{x: '200px', y: '660px', width: '350px'},
+        style:{x: '220px', y: '660px', width: '350px'},
         range:{min:0, max: 180},
         disable: false,
         value: 90
@@ -52,7 +52,7 @@ export const sliderPras = [
     {
         label: "右足ロール軸",
         keyJoint: "right-foot-roll",
-        style:{x: '200px', y: '790px', width: '350px'},
+        style:{x: '220px', y: '790px', width: '350px'},
         range:{min:0, max: 180},
         disable: false,
         value: 90
