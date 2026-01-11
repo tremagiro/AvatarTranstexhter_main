@@ -70,8 +70,10 @@
         label="ポーズ"
         :options="poseList"
         v-model="selectedPose"
-        keyJoint="pose"
+        keyJoint="poseList"
         :sendJson="sendJson"
+        buttonLeftAction="addPose"
+        buttonRightAction="deletePose"
       />
     </div>
   </div>
@@ -91,6 +93,8 @@
 
   const toasts = ref([])
   const moveEnable = ref(false)
+  const poseList = ref([])
+  const selectedPose = ref('')
 
   function onJsonFileLoaded(json, meta) {
     // 受け取ったJSONを、親の sendJson でそのまま送信する
@@ -191,8 +195,51 @@
             slider.disable = !enable
           }
         }
-        if (msg.task === 'upload') {
-          console.log('[WS] upload command received')
+        if (msg.task === 'poseNamesList') {
+          console.log('[WS] upload pose names')
+          const arr = msg.value?.poseNameArray
+          if (Array.isArray(arr)) {
+            poseList.value = arr
+            // 先頭を自動選択したい場合（任意）
+            if (arr.length > 0) {
+              selectedPose.value = arr[0]
+            }
+          }
+        }
+        if (msg.task === 'powerDisable') {
+          // 電源オフ
+        }
+        if ("deletePose-failure" === msg.task) {
+          pushToast({
+            type: 'warn',
+            title: 'ポーズ削除失敗',
+            body: msg.value?.reason || '不明な理由',
+            ms: 3000
+          })
+        }
+        if ("addPose-failure" === msg.task) {
+          pushToast({
+            type: 'warn',
+            title: 'ポーズ追加失敗',
+            body: msg.value?.reason || '不明な理由',
+            ms: 3000
+          })
+        }
+        if ("addPose-success" === msg.task) {
+          pushToast({
+            type: 'success',
+            title: 'ポーズ追加成功',
+            body: 'ポーズの追加に成功しました。',
+            ms: 2000
+          })
+        }
+        if ("deletePose-success" === msg.task) {
+          pushToast({
+            type: 'success',
+            title: 'ポーズ削除成功',
+            body: 'ポーズの削除に成功しました。',
+            ms: 2000
+          })
         }
       }
     },

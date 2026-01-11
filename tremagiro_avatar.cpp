@@ -178,7 +178,7 @@ void avatarObjectTremagiro::settingWebsocketEvent(uint8_t num, WStype_t type, ui
       Serial.printf("[WebSocket] Client %u connected\n", num);
       // ブラウザ側へ保存している初期値を送信する
       delay(100);
-      tmpWebAppJson = {"sendIinit", 0, true, true};
+      tmpWebAppJson = {"sendIinit", 0, "", true, true};
 
     case WStype_DISCONNECTED: //接続解除時の処理
       // LED消灯
@@ -208,13 +208,14 @@ void avatarObjectTremagiro::settingWebsocketEvent(uint8_t num, WStype_t type, ui
       // 内容分解
       String id = doc["key"].as<String>();
       int value = doc["value"].as<int>() | 0;
+      String keyValue = doc["keyValue"].as<String>();
       bool enable = doc["enable"].as<bool>();
       tmpJson.clear();
-      Serial.println(doc["json"].as<String>());
+      // Serial.println(doc["json"].as<String>());
       tmpJson.set(doc["json"]);
       // 受信データの処理
       Serial.printf("Updated id:%s, value: %d, enable: %d\n", id.c_str(), value, enable);
-      tmpWebAppJson = {id, value, enable, true};
+      tmpWebAppJson = {id, value, keyValue, enable, true};
       break;
   }
 }
@@ -255,8 +256,7 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       // 今のジョイント情報を送信する
       sendNowMyAvatarInfoJson();
     }
-    else if(tmpWebAppJson.id.equals("upload")){
-      // JSONデータを更新
+    else if(tmpWebAppJson.id.equals("upload")){ // JSONデータを更新
       jsonInfo.setJsonDocument(tmpJson);
       serializeJsonPretty(jsonInfo.getJsonDocument(), Serial);
       Serial.println("");
@@ -267,6 +267,67 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       // UIとアクチュエーターも更新する
       sendNowMyAvatarInfoJson();
       movePosee(tmpPoseName);
+    }
+    else if(tmpWebAppJson.id.equals("addPose")){ // ポーズの追加
+      // ポーズの枠組み追加
+      bool result = jsonInfo.addPose(tmpWebAppJson.valStr);
+      if(result == true){
+        // ポーズ追加成功
+        // 値を今のポーズ値から引き継ぐ
+        for(int i = 0; i < JOINT_TOTAL; i++){
+          // 追加時にROOTポーズにならないことを前提に下記の数値処理を実行している
+          int val = jsonInfo.getPose(tmpPoseName, tmpWebAppJson.id) - getAvatarInfoValue(rootAvatarJointVal, tmpWebAppJson.id);
+          jsonInfo.setPose(tmpWebAppJson.valStr, initJointValues[i].jointKey, val, jsonInfo.getEnablePose(tmpPoseName, initJointValues[i].jointKey));
+        }
+        // 今のポーズ名を実行する
+        tmpPoseName = tmpWebAppJson.valStr;
+        // UIとアクチュエーターも更新する
+        sendNowMyAvatarInfoJson();
+        movePosee(tmpPoseName);
+      }else{
+        // ポーズ追加失敗
+        sendJson("addPose-failure");
+      }
+    }
+    else if(tmpWebAppJson.id.equals("addPose")){ // ポーズの追加
+      // ポーズの枠組み追加
+      bool result = jsonInfo.addPose(tmpWebAppJson.valStr);
+      if(result == true){
+        // ポーズ追加成功
+        // 値を今のポーズ値から引き継ぐ
+        for(int i = 0; i < JOINT_TOTAL; i++){
+          // 追加時にROOTポーズにならないことを前提に下記の数値処理を実行している
+          int val = jsonInfo.getPose(tmpPoseName, tmpWebAppJson.id) - getAvatarInfoValue(rootAvatarJointVal, tmpWebAppJson.id);
+          jsonInfo.setPose(tmpWebAppJson.valStr, initJointValues[i].jointKey, val, jsonInfo.getEnablePose(tmpPoseName, initJointValues[i].jointKey));
+        }
+        // 今のポーズ名を実行する
+        tmpPoseName = tmpWebAppJson.valStr;
+        // UIとアクチュエーターも更新する
+        sendNowMyAvatarInfoJson();
+        movePosee(tmpPoseName);
+        sendJson("addPose-success");
+      }else{
+        // ポーズ追加失敗
+        sendJson("addPose-failure");
+      }
+    }
+    else if(tmpWebAppJson.id.equals("deletePose")){ // ポーズの削除
+      // ポーズを削除する
+      bool result = jsonInfo.removePose(tmpWebAppJson.valStr);
+      if(result == true){
+        // ROOTポーズに戻す
+        tmpPoseName = getRootPoseKey();
+        // アクチュエーターの電源を落とす
+        moveEnable = false;
+        sendJson("powerDisable");
+        // UIとアクチュエーターも更新する
+        sendNowMyAvatarInfoJson();
+        movePosee(tmpPoseName);
+        sendJson("deletePose-success");
+      }else{
+        // ポーズ追加失敗
+        sendJson("deletePose-failure");
+      }
     }
     else{ //idと一致する要素の値を更新する
       if(jsonInfo.getPoseType(tmpPoseName) != ROOT){
@@ -395,17 +456,33 @@ void avatarObjectTremagiro::sendJointJson(String poseKey, String jointKey){
   sendJson("joint", jointJson.as<JsonObject>());
 }
 
-// 現在のポーズ情報を全て送信する
+// 全てのポーズ名を送信する
+void avatarObjectTremagiro::sendMyAvatarInfoJsonPoseNames(){
+  static JsonDocument poseNamesJson;
+  poseNamesJson.clear();
+  JsonArray poseNameArray = poseNamesJson["poseNameArray"].to<JsonArray>();
+  // ポーズ名を取得
+  std::vector<String> poseNames;
+  jsonInfo.wholePose(poseNames);
+  Serial.println("[Get Pose Names]");
+  for(String s : poseNames){
+    poseNameArray.add(s);
+    Serial.printf("【pose name】 : %s\n", s.c_str());
+  }
+  serializeJsonPretty(poseNamesJson, Serial);
+  Serial.println("");
+  sendJson("poseNamesList", poseNamesJson.as<JsonObject>());
+}
+
+// 現在の情報を全て送信する
 void avatarObjectTremagiro::sendNowMyAvatarInfoJson(){
   for(int i = 0;i < JOINT_TOTAL;i++){
     sendJointJson(tmpPoseName, initJointValues[i].jointKey);
     webSocket.loop();
     server.handleClient();
   }
-  // JsonObject AllPoseJson;
-  // AllPoseJson.clear();
-  // jsonInfo.getJointJson(tmpPoseName, &AllPoseJson);
-  // sendJson(AllPoseJson);
+  // ポーズ名
+  sendMyAvatarInfoJsonPoseNames();
 }
 
 // EEPROMにROOTポーズを書き込む

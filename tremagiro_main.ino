@@ -1,3 +1,5 @@
+// リリース日
+
 #include "configuration.h"
 
 avatarObjectTremagiro avatar = avatarObjectTremagiro();

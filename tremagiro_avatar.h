@@ -20,6 +20,7 @@
 struct webAppJsonStruct{
   String id;
   int value;
+  String valStr;
   bool enable;
   bool isUpdate;
 };
@@ -122,6 +123,7 @@ class avatarObjectTremagiro{
     void sendJson(String id, JsonObject value);
     void sendJointJson(String poseKey, String jointKey);
     void updateFlagInit(JsonDocument* initJson);
+    void sendMyAvatarInfoJsonPoseNames();
     void sendMyAvatarInfoJsonMotionNames();
     void sendNowMyAvatarInfoJson();
     int selectMotionNum(String id);

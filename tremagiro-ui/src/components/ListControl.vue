@@ -69,8 +69,8 @@ const props = defineProps({
   // ボタン
   buttonLeftLabel: { type: String, default: '追加' },
   buttonRightLabel: { type: String, default: '削除' },
-  buttonLeftAction: { type: String, default: 'left' },
-  buttonRightAction: { type: String, default: 'right' },
+  buttonLeftAction: { type: String, default: 'add' },
+  buttonRightAction: { type: String, default: 'delete' },
 
   // 状態
   disabled: { type: Boolean, default: false },
@@ -111,21 +111,20 @@ function onListChange() {
   emit('update:modelValue', localValue.value)
   emit('change', localValue.value)
 
+  console.log('[ListControl] list change', props.keyJoint, localValue.value)
   send({
     key: props.keyJoint,
-    type: 'list',
-    value: localValue.value,
+    keyValue: localValue.value,
   })
 }
 
 function onButtonClick(actionName) {
   emit('action', actionName)
 
+  console.log('[ListControl] button click', actionName, localValue.value)
   send({
-    key: props.keyJoint,
-    type: 'button',
-    action: actionName,
-    value: localValue.value, // 今選んでいる値も一緒に送る
+    key: actionName,
+    keyValue: localValue.value, // 今選んでいる値も一緒に送る
   })
 }
 </script>
