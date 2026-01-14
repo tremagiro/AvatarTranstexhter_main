@@ -1,4 +1,4 @@
-// リリース日
+// リリース日 : 2026 1/15
 
 #include "configuration.h"
 
