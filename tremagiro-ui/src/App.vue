@@ -66,7 +66,7 @@
           left: '10px',
           top: '10px',
           width: '200px',
-          height: '140px'
+          height: '220px'
         }"
         label="ポーズ"
         :options="poseList"
@@ -75,6 +75,10 @@
         :sendJson="sendJson"
         buttonLeftAction="addPose"
         buttonRightAction="deletePose"
+        extraLabel="ポーズタイプ"
+        :extraOptions="someArray"
+        extraKeyJoint="poseType"
+        v-model:extraModelValue="selectedSubPose"
       />
     </div>
   </div>
@@ -97,6 +101,8 @@
   const poseList = ref([])
   const selectedPose = ref('')
   const moveToggleRef = ref(null)
+  const selectedSubPose = ref('')
+  const someArray = ['ROOT', 'POSE', 'STATE']
 
   function onJsonFileLoaded(json, meta) {
     // 受け取ったJSONを、親の sendJson でそのまま送信する
@@ -206,6 +212,16 @@
             if (arr.length > 0) {
               selectedPose.value = arr[0]
             }
+          }
+        }
+        if (msg.task === 'poseType') {
+          const {value} = msg.value
+          if (value === 0){
+            selectedSubPose.value = 'ROOT'
+          }else if (value === 1){
+            selectedSubPose.value = 'STATE'
+          }else if (value === 2){
+            selectedSubPose.value = 'POSE' 
           }
         }
         if (msg.task === 'dispPoseKey') {

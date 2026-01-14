@@ -37,6 +37,27 @@
         {{ buttonRightLabel }}
       </button>
     </div>
+
+    <!-- 追加: ボタン下のラベル＋リスト -->
+    <div v-if="extraLabel || (extraOptions && extraOptions.length)" class="extra-block">
+      <div class="extra-label">{{ extraLabel }}</div>
+
+      <select
+        class="extra-listbox"
+        v-model="extraLocalValue"
+        :disabled="disabled"
+        @change="onExtraListChange"
+      >
+        <option
+          v-for="opt in extraNormalizedOptions"
+          :key="String(opt.value)"
+          :value="opt.value"
+        >
+          {{ opt.label }}
+        </option>
+      </select>
+    </div>
+
     <AddPoseDialog
       v-if="showAddPose"
       v-model:open="showAddPose"
@@ -97,17 +118,33 @@ const props = defineProps({
 
   // 状態
   disabled: { type: Boolean, default: false },
+
+  // 追加（ボタン下のラベル＋リスト）
+  extraLabel: { type: String, default: '' },
+  extraModelValue: { type: [String, Number], default: '' },
+  extraOptions: { type: Array, default: () => [] },
+  extraKeyJoint: { type: String, default: '' },
 })
 
-const emit = defineEmits(['update:modelValue', 'change', 'action'])
+const emit = defineEmits(['update:modelValue', 'update:extraModelValue', 'change', 'action'])
 
 // props は直接変更できないのでローカルにミラー
 const localValue = ref(props.modelValue)
+
+// 追加リスト用（ボタン下）
+const extraLocalValue = ref(props.extraModelValue)
 
 watch(
   () => props.modelValue,
   (v) => {
     localValue.value = v
+  }
+)
+
+watch(
+  () => props.extraModelValue,
+  (v) => {
+    extraLocalValue.value = v
   }
 )
 
@@ -121,6 +158,18 @@ const normalizedOptions = computed(() => {
       }
     }
     // string/number の配列
+    return { label: String(o), value: o }
+  })
+})
+
+const extraNormalizedOptions = computed(() => {
+  return (props.extraOptions || []).map((o) => {
+    if (o && typeof o === 'object' && 'value' in o) {
+      return {
+        label: String(o.label ?? o.value),
+        value: o.value,
+      }
+    }
     return { label: String(o), value: o }
   })
 })
@@ -139,6 +188,18 @@ function onListChange() {
     key: props.keyJoint,
     keyValue: localValue.value,
   })
+}
+
+function onExtraListChange() {
+  // 親へ通知（選択するたびに送る）
+  send({
+    key: props.extraKeyJoint,
+    keyValue: extraLocalValue.value,
+  })
+
+  // v-model 的に使いたい場合に備えて emit（既存 emits は変えず追加だけ）
+  emit('update:extraModelValue', extraLocalValue.value)
+  emit('change', extraLocalValue.value)
 }
 
 function onButtonClick(actionName) {
@@ -235,6 +296,33 @@ function onConfirmResult(confirmed) {
 
 .btn:disabled,
 .listbox:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.extra-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.extra-label {
+  color: #000000;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.extra-listbox {
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 15px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.extra-listbox:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }

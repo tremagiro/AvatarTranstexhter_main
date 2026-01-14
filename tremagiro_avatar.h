@@ -117,12 +117,13 @@ class avatarObjectTremagiro{
     void setBrowser();
     static void settingWebsocketEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length);
     void switchWebsocketInfoSetting();
-    void moveBody(String jointKey);
-    void movePosee(String poseKey);
+    void updateJoint(String jointKey);
+    void updatePose(String poseKey);
     void sendJson(String id);
     void sendJson(String id, JsonObject value);
     void sendJointJson(String poseKey, String jointKey);
     void sendPoseName(String poseKey);
+    void sendPoseType(poseType type);
     void sendMotionName(String motionKey);
     void updateFlagInit(JsonDocument* initJson);
     void sendMyAvatarInfoJsonPoseNames();
