@@ -10,9 +10,6 @@ avatarObjectTremagiro::avatarObjectTremagiro():
   IP(192, 168, 100, 5),
   SUBNET(255, 255, 255, 0),
   serverFiles(&server)
-  // cssServer(&server, String(WEB_APPLICATION_FOLDER) + String(SETTING_CSS_NAME), cssType),
-  // scriptServer(&server, String(WEB_APPLICATION_FOLDER) + String(SETTING_SCRIPT_NAME), scriptType),
-  // imgServer(&server, String(WEB_APPLICATION_FOLDER) + String(SETTING_IMG_NAME), jpgType)
 {
   // シリアルなど使用するのでsetup関数、もしくはloop関数内で初期化処理をする
   // ロボットの現状ポジション値にジョイントキーを設定する
@@ -28,42 +25,6 @@ avatarObjectTremagiro::avatarObjectTremagiro():
 
 //初期化
 void avatarObjectTremagiro::init(){
-  // // LitteleFSの準備
-  // if (!LittleFS.begin()) {
-  //   Serial.println("[FS] LittleFS begin failed");
-  //   return;
-  // }
-  // Serial.println("[FS] LittleFS mounted");
-  // //アクセスポイントの準備
-  // WiFi.mode(WIFI_AP);
-  // WiFi.softAPConfig(IP, IP, SUBNET);
-  // WiFi.softAP(SSID, PASSWORD);
-  // IPAddress picoIP = WiFi.softAPIP();
-  // Serial.println("Access Point Started");
-  // Serial.print("AP IP address :");
-  // Serial.println(picoIP);
-  // // ブラウザファイルの準備
-  // if(tmpUseMode == SETTING_MODE){
-  //   server.on("/", HTTP_GET, [this]() { 
-  //     serverFiles.sendFileIfExists("/index.html"); 
-  //   });
-  //   server.onNotFound([this]() {
-  //     serverFiles.handleNotFound();
-  //   });
-  //   webSocket.onEvent([this](uint8_t num, WStype_t type, uint8_t *payload, size_t length) {
-  //     this->settingWebsocketEvent(num, type, payload, length);
-  //   });
-  // }
-  // //サーバーやWebScoketの開始
-  // server.begin();
-  // webSocket.begin();
-  // // I2C初期化
-  // Wire.setSDA(SDA);
-  // Wire.setSCL(SCL);
-  // // アクチュエーターの初期化
-  // avatarServo.begin();
-  // myAvatar.init();
-  // 1) LittleFS mount（必須）
   if (!LittleFS.begin()) {
     Serial.println("[FS] LittleFS begin failed");
     return;
@@ -225,15 +186,12 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
   if(tmpWebAppJson.isUpdate == true){
     if(tmpWebAppJson.id.equals("save")){ //現在保持している値を本体に保存する
       Serial.println("Do save info");
-      // JSONデータをファイルに保存
-      // LittleFS.begin();
       File motionFile = LittleFS.open(MOTION_FILE_ADD.c_str(), "w");
       String stringJson;
       serializeJson(jsonInfo.getJsonDocument(), stringJson);
       Serial.println(stringJson);
       motionFile.write(stringJson.c_str());
       motionFile.close();
-      // LittleFS.end();
       // ROOTの値をEEPROMに保存
       saveRootPoseEEPROM(getRootPoseKey());
       // 保存完了通知
@@ -266,31 +224,10 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
       if(jsonInfo.isPose(tmpPoseName) != true){
         tmpPoseName = getRootPoseKey();
       }
-      // UIとアクチュエーターも更新する
+      // アクチュエーターとUIも更新する
       sendNowMyAvatarInfoJson();
       updatePose(tmpPoseName);
     }
-    // else if(tmpWebAppJson.id.equals("addPose")){ // ポーズの追加
-    //   // ポーズの枠組み追加
-    //   bool result = jsonInfo.addPose(tmpWebAppJson.valStr);
-    //   if(result == true){
-    //     // ポーズ追加成功
-    //     // 値を今のポーズ値から引き継ぐ
-    //     for(int i = 0; i < JOINT_TOTAL; i++){
-    //       // 追加時にROOTポーズにならないことを前提に下記の数値処理を実行している
-    //       int val = jsonInfo.getPose(tmpPoseName, tmpWebAppJson.id) - getAvatarInfoValue(rootAvatarJointVal, tmpWebAppJson.id);
-    //       jsonInfo.setPose(tmpWebAppJson.valStr, initJointValues[i].jointKey, val, jsonInfo.getEnablePose(tmpPoseName, initJointValues[i].jointKey));
-    //     }
-    //     // 今のポーズ名を実行する
-    //     tmpPoseName = tmpWebAppJson.valStr;
-    //     // UIとアクチュエーターも更新する
-    //     sendNowMyAvatarInfoJson();
-    //     updatePose(tmpPoseName);
-    //   }else{
-    //     // ポーズ追加失敗
-    //     sendJson("addPose-failure");
-    //   }
-    // }
     else if(tmpWebAppJson.id.equals("addPose")){ // ポーズの追加
       // ポーズの枠組み追加
       bool result = jsonInfo.addPose(tmpWebAppJson.valStr);
@@ -301,12 +238,8 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
           // 追加時にROOTポーズにならないことを前提に下記の数値処理を実行している
           int val;
           if(jsonInfo.getPoseType(tmpWebAppJson.valStr) != ROOT){
-            // val = jsonInfo.getPose(tmpPoseName, tmpWebAppJson.id) - getAvatarInfoValue(rootAvatarJointVal, tmpWebAppJson.id);
-            // val = jsonInfo.getPose(tmpPoseName, initJointValues[i].jointKey) - getAvatarInfoValue(rootAvatarJointVal, initJointValues[i].jointKey);
             val = getAvatarInfoValue(tmpAvatarJointVal, initJointValues[i].jointKey) - getAvatarInfoValue(rootAvatarJointVal, initJointValues[i].jointKey);
           }else{
-            // val = jsonInfo.getPose(tmpPoseName, tmpWebAppJson.id);
-            // val = jsonInfo.getPose(tmpPoseName, initJointValues[i].jointKey);
             val = getAvatarInfoValue(tmpAvatarJointVal, initJointValues[i].jointKey);
           }
           jsonInfo.setPose(tmpWebAppJson.valStr, initJointValues[i].jointKey, val, jsonInfo.getEnablePose(tmpPoseName, initJointValues[i].jointKey));
@@ -343,17 +276,7 @@ void avatarObjectTremagiro::switchWebsocketInfoSetting(){
     else if(tmpWebAppJson.id.equals("poseList")){ // ポーズ変更
       // 今のポーズ名を実行する
       tmpPoseName = tmpWebAppJson.valStr;
-      // // ポーズを更新する
-      // for(int i = 0; i < JOINT_TOTAL; i++){
-      //   if(jsonInfo.getPoseType(tmpPoseName) == ROOT){
-      //     tmpAvatarJointVal = rootAvatarJointVal;
-      //   }else{
-      //     // val = jsonInfo.getPose(tmpPoseName, tmpWebAppJson.id);
-      //     int val = jsonInfo.getPose(tmpPoseName, initJointValues[i].jointKey);
-      //     setAvatarInfoStruct(tmpAvatarJointVal, initJointValues[i].jointKey, val, jsonInfo.getPoseType(tmpPoseName));
-      //   }
-      // }
-      // UIとアクチュエーターも更新する
+      // アクチュエーターとUIも更新する
       updatePose(tmpPoseName);
       sendNowMyAvatarInfoJson(false);
     }
@@ -445,32 +368,6 @@ void avatarObjectTremagiro::updatePose(String poseKey){
       updateJoint(initJointValues[i].jointKey);
     }
   }
-  // // 変数に反映
-  // if(jsonInfo.isPose(poseKey) == true && moveEnable == true){
-  //   std::vector<avatarInfoStruct> *avatarJointVal;
-  //   if(jsonInfo.getPoseType(poseKey) == ROOT){
-  //     // ROOT変数に反映
-  //     avatarJointVal = &rootAvatarJointVal;
-  //   }else{
-  //     // 変数に反映
-  //     avatarJointVal = &goalAvatarJointVal;
-  //   }
-  //   // 変数を更新する
-  //   for(int i = 0;i < JOINT_TOTAL;i++){
-  //     setAvatarInfoStruct(*avatarJointVal, initJointValues[i].jointKey, jsonInfo.getPose(poseKey, initJointValues[i].jointKey), jsonInfo.getEnablePose(poseKey, initJointValues[i].jointKey));
-  //     updateJoint(initJointValues[i].jointKey);
-  //   }
-  //   // 現在値を今の値に更新する
-  //   if(jsonInfo.getPoseType(poseKey) == ROOT){
-  //     tmpAvatarJointVal = rootAvatarJointVal;
-  //   }
-  //   else{
-  //     for(int i=0;i<JOINT_TOTAL;i++){
-  //       int val = getAvatarInfoValue(goalAvatarJointVal, initJointValues[i].jointKey) + getAvatarInfoValue(rootAvatarJointVal, initJointValues[i].jointKey);
-  //       setAvatarInfoStruct(tmpAvatarJointVal, initJointValues[i].jointKey, val, getAvatarInfoEnable(rootAvatarJointVal, initJointValues[i].jointKey));
-  //     }
-  //   }
-  // }
 }
 
 // JSON形式でWebアプリへデータを送る
@@ -596,7 +493,6 @@ bool avatarObjectTremagiro::readRootPoseEEPROM(String rootPoseKey){
     for(int i = 0;i < JOINT_TOTAL;i++){
       rootAvatarJointVal.push_back({jointKeys[i], intReadEEPROM((sizeof(int) * i) + 1), true});
       jsonInfo.setPose(rootPoseKey, jointKeys[i], intReadEEPROM((sizeof(int) * i) + 1));
-      // Serial.printf("jointKeys = %s, value = %d\n", jointKeys[i].c_str(), intReadEEPROM((sizeof(int) * i) + 1));
     }
     return true;
   }
@@ -645,11 +541,6 @@ bool avatarObjectTremagiro::setAvatarInfoStruct(std::vector<avatarInfoStruct> &i
       // 変数に値を適用する
       info.value = value;
       info.enable = enable;
-      // JSON変数にも反映する
-      // jsonInfo.setPose(tmpPoseName, jointKey, value, enable);
-      // アップデートログ
-      // Serial.println(enable);
-      // Serial.printf("Update JSON data : poseName = %s, jointKey = %s, value = %d, enable = %d\n", tmpPoseName.c_str(), jointKey.c_str(), jsonInfo.getPose(tmpPoseName, jointKey), jsonInfo.getEnablePose(tmpPoseName, jointKey));
       return true;
     }
   }
