@@ -104,7 +104,7 @@ class avatarObjectTremagiro{
     //サーボモーター駆動のためのインスタンス
     PCA9685control avatarServo = PCA9685control();
     //外部コントローラー制御のためのインスタンス
-    AvatarTranstexhter_wire_core myAvatar = AvatarTranstexhter_wire_core(&Wire, 115200);
+    AvatarTranstexhter_wire_core myAvatar = AvatarTranstexhter_wire_core(&Wire);
     // 動作させるか
     bool moveEnable = false;
   public:
